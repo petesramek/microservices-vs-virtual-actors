@@ -163,14 +163,21 @@ internal sealed class TopologySnapshotBuilder(
         if (!provider.Health.Entries.TryGetValue(
                 node.HealthSource.EntryKey,
                 out HealthEntryProbeResult? entry)) {
+            bool serviceUnavailable =
+                availability == ResourceAvailability.Unavailable;
+
             return new TopologyNodeSnapshot(
                 node.Id,
                 availability,
-                HealthStatus.Unknown,
+                serviceUnavailable
+                    ? HealthStatus.Unhealthy
+                    : HealthStatus.Unknown,
                 provider.Health.CheckedAtUtc,
                 Duration: null,
-                $"Health entry '{node.HealthSource.EntryKey}' was not "
-                    + "reported.");
+                serviceUnavailable
+                    ? "The service is unavailable."
+                    : $"Health entry '{node.HealthSource.EntryKey}' was not "
+                        + "reported.");
         }
 
         return new TopologyNodeSnapshot(
