@@ -58,7 +58,9 @@ internal static class SystemHealthServiceCollectionExtensions {
         });
 
         services
-            .AddScoped<SystemHealthService>();
+            .AddSingleton<SystemHealthSnapshotStore>()
+            .AddScoped<SystemHealthService>()
+            .AddHostedService<SystemHealthPollingService>();
 
         return services;
     }

@@ -226,9 +226,7 @@ Examples include `GroupHealthCard`, `NodeHealthCard`, and `HealthStatusBadge`. R
 
 `SystemHealthServiceCollectionExtensions` registers the health feature and its configuration.
 
-Keep transport and snapshot preparation out of Razor components. Components should render supplied state and dispatch user actions, not own long-lived HTTP polling or configuration binding.
-
-If the health feature refreshes periodically, cancellation and disposal must be tied to the component lifecycle so navigation does not leave background refresh work running.
+Keep transport and snapshot preparation out of Razor components. A server-owned hosted service polls health endpoints every ten seconds and publishes the latest snapshot through `SystemHealthSnapshotStore`; UI circuits subscribe only while the Health page is active and receive a compact check timestamp update each poll. Endpoint probe failures are exposed separately from service-reported health, and a poll-level failure preserves the last available snapshot while showing an error.
 
 ## Topology presentation
 

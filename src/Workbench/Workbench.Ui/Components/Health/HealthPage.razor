@@ -1,4 +1,5 @@
 @page "/system-health"
+@implements IDisposable
 
 @using Workbench.Ui.Components.Health.Fragments
 @using Workbench.Ui.Internal.Observability.Health
@@ -7,7 +8,7 @@
 @using global::Observability.Topology.Definitions
 @using global::Observability.Topology.Snapshots
 
-@inject SystemHealthService HealthService
+@inject SystemHealthSnapshotStore SnapshotStore
 @inject TopologyDefinitionProvider TopologyProvider
 
 <PageTitle>System Health</PageTitle>
@@ -19,7 +20,17 @@
 <section class="health-page"
          aria-labelledby="health-page-title">
     <header class="page-heading health-page-header">
-        <h2 id="health-page-title">System Health</h2>
+        <div class="health-page-title-row">
+            <h2 id="health-page-title">System Health</h2>
+            @if (LastCheckedUtc is DateTimeOffset lastCheckedUtc) {
+                <span @key="lastCheckedUtc"
+                      class="health-refresh-status"
+                      title="Last check: @FormatFullTimestamp(lastCheckedUtc)">
+                    <span class="health-refresh-indicator" aria-hidden="true"></span>
+                    Checked @FormatTime(lastCheckedUtc)
+                </span>
+            }
+        </div>
         <p>
             Review service availability, direct resource health,
             dependency health, and group health.
@@ -27,49 +38,49 @@
     </header>
 
     <section class="system-health"
-             aria-labelledby="health-page-title"
-             aria-busy="@isLoading.ToString().ToLowerInvariant()">
-        <header class="system-health-header">
-            <div class="system-health-actions">
-                @if (snapshot is not null) {
-                    <span class="system-health-updated"
-                          title="@FormatFullTimestamp(snapshot.GeneratedAtUtc)">
-                        Updated @FormatTime(snapshot.GeneratedAtUtc)
+             aria-labelledby="health-page-title">
+        @if (!string.IsNullOrWhiteSpace(healthState?.PollingError)) {
+            <section class="health-probe-alert" role="alert">
+                <span class="health-probe-alert-icon" aria-hidden="true">!</span>
+                <div class="health-probe-alert-content">
+                    <strong>Couldn’t collect the latest health data.</strong>
+                    <span>The server will retry automatically.</span>
+                    @if (healthState?.LastSuccessfulPollUtc is DateTimeOffset lastSuccessfulPollUtc) {
+                        <span class="health-last-success"
+                              title="Last complete check: @FormatFullTimestamp(lastSuccessfulPollUtc)">
+                            Last complete check @FormatElapsedTime(lastSuccessfulPollUtc)
+                        </span>
+                    } else {
+                        <span class="health-last-success">No complete check yet</span>
+                    }
+                </div>
+            </section>
+        } else if (ProbeFailures.Count > 0) {
+            <section class="health-probe-alert" role="alert">
+                <span class="health-probe-alert-icon" aria-hidden="true">!</span>
+                <div class="health-probe-alert-content">
+                    <strong>Couldn’t check one or more services.</strong>
+                    <span>@ProbeFailureSummary</span>
+                    <span class="health-last-success">
+                        Checking again automatically. @LastSuccessfulCheckText
                     </span>
-                }
+                </div>
+            </section>
+        }
 
-                <button type="button"
-                        class="status-refresh"
-                        @onclick="RefreshAsync"
-                        disabled="@isLoading">
-                    @(isLoading ? "Refreshing…" : "Refresh")
-                </button>
-            </div>
-        </header>
-
-        @if (isLoading && snapshot is null) {
-            <HealthMessageCard CssClass="state-card running-state"
-                               Role="status"
-                               AriaLive="polite"
-                               Title="Checking system health…"
-                               Message="Collecting service, storage, and dependency observations." />
-        } else if (!string.IsNullOrWhiteSpace(errorMessage) && snapshot is null) {
-            <HealthMessageCard CssClass="status-error-card"
-                               Role="alert"
-                               Title="System health is unavailable."
-                               Message="@errorMessage" />
-        } else if (snapshot is null || snapshot.Nodes.Count == 0) {
-            <HealthMessageCard CssClass="state-card empty-state"
-                               Title="No health snapshot is available."
-                               Message="Refresh to inspect the current system state." />
-        } else {
-            if (!string.IsNullOrWhiteSpace(errorMessage)) {
-                <HealthMessageCard CssClass="status-error-card"
-                                   Role="alert"
-                                   Title="Showing the last available snapshot."
-                                   Message="@errorMessage" />
+        @if (snapshot is null) {
+            if (healthState?.PollingError is null) {
+                <HealthMessageCard CssClass="state-card running-state"
+                                   Role="status"
+                                   AriaLive="polite"
+                                   Title="Waiting for the first health check…"
+                                   Message="The server is collecting service, storage, and dependency observations." />
+            } else {
+                <p class="health-no-snapshot">Health information will appear when a check completes.</p>
             }
-
+        } else if (snapshot.Nodes.Count == 0) {
+            <p class="health-no-snapshot">Health information will appear when a check completes.</p>
+        } else {
             <HealthSummary AvailableServiceCount="@AvailableServiceCount"
                            ServiceCount="@ServiceCount"
                            HealthyNodeCount="@HealthyNodeCount"
@@ -83,11 +94,6 @@
                     <strong>
                         @FormatUnmonitoredDependencyCount(UnmonitoredDependencyCount)
                     </strong>
-
-                    <p>
-                        Dependencies with unknown health are shown separately
-                        from observed operational failures.
-                    </p>
                 </section>
             }
 
@@ -114,14 +120,63 @@
     private TopologySnapshot? snapshot;
 
     /// <summary>
-    /// Stores the user-facing message for the most recent refresh failure.
+    /// Stores the latest server-published health state.
     /// </summary>
-    private string? errorMessage;
+    private SystemHealthState? healthState;
 
     /// <summary>
-    /// Indicates whether a health snapshot refresh is currently running.
+    /// Tracks whether this component has been disposed.
     /// </summary>
-    private bool isLoading;
+    private bool isDisposed;
+
+    /// <summary>
+    /// Gets the endpoint probe failures from the latest completed poll.
+    /// </summary>
+    private IReadOnlyList<HealthProbeFailure> ProbeFailures =>
+        healthState?.ProbeFailures ?? Array.Empty<HealthProbeFailure>();
+
+    /// <summary>
+    /// Gets the latest completed check time, or the most recent attempt time.
+    /// </summary>
+    private DateTimeOffset? LastCheckedUtc =>
+        snapshot?.GeneratedAtUtc ?? healthState?.LastAttemptUtc;
+
+    /// <summary>
+    /// Gets concise endpoint diagnostics grouped by service and failure reason.
+    /// </summary>
+    private string ProbeFailureSummary => string.Join(
+        "; ",
+        ProbeFailures
+            .GroupBy(static failure => failure.NodeId, StringComparer.Ordinal)
+            .Select(group => {
+                string details = string.Join(
+                    "; ",
+                    group.GroupBy(
+                            static failure => SimplifyProbeMessage(failure.Message),
+                            StringComparer.Ordinal)
+                        .Select(failures => {
+                            string[] endpointNames = failures
+                                .Select(static failure => FormatEndpointName(failure.Endpoint))
+                                .Distinct(StringComparer.Ordinal)
+                                .ToArray();
+                            string endpoints = string.Join(
+                                " and ",
+                                endpointNames);
+                            string checkLabel = endpointNames.Length == 1
+                                ? "check"
+                                : "checks";
+                            return $"{endpoints} {checkLabel} {failures.Key}.";
+                        }));
+                return $"{GetNodeDisplayName(group.Key)}: {details}";
+            }));
+
+    /// <summary>
+    /// Gets the last fully successful poll time in concise relative form.
+    /// </summary>
+    private string LastSuccessfulCheckText =>
+        healthState?.LastSuccessfulPollUtc is DateTimeOffset checkedAtUtc
+            ? $"Last fully successful check {FormatElapsedTime(checkedAtUtc)}."
+            : "No fully successful check yet.";
 
     /// <summary>
     /// Gets the static topology definition used to interpret snapshots.
@@ -235,9 +290,10 @@
             static edge => edge.Health == HealthStatus.Unknown);
 
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync() {
+    protected override void OnInitialized() {
         BuildDefinitionIndexes();
-        await RefreshAsync();
+        SnapshotStore.StateChanged += HandleStateChanged;
+        ApplyState(SnapshotStore.Current);
     }
 
     /// <summary>
@@ -259,33 +315,54 @@
     }
 
     /// <summary>
-    /// Loads the latest system health snapshot unless a refresh is already
-    /// running.
+    /// Applies a server-published health-state change on this component's
+    /// renderer synchronization context.
     /// </summary>
-    /// <returns>A task that represents the asynchronous refresh operation.</returns>
-    private async Task RefreshAsync() {
-        if (isLoading) {
+    private void HandleStateChanged() {
+        if (isDisposed) {
             return;
         }
 
-        isLoading = true;
-        errorMessage = null;
+        _ = InvokeAsync(() => {
+            if (isDisposed) {
+                return;
+            }
 
-        try {
-            TopologySnapshot latestSnapshot =
-                await HealthService.GetSnapshotAsync();
+            ApplyState(SnapshotStore.Current);
+            StateHasChanged();
+        });
+    }
 
-            snapshot = latestSnapshot;
-            BuildSnapshotIndexes(latestSnapshot);
-        } catch (OperationCanceledException) {
-            errorMessage =
-                "The health refresh was canceled.";
-        } catch (Exception) {
-            errorMessage =
-                "The latest system health snapshot could not be loaded.";
-        } finally {
-            isLoading = false;
+    /// <summary>
+    /// Applies a state published by the server-side polling service.
+    /// </summary>
+    /// <param name="latestState">The latest shared health state.</param>
+    private void ApplyState(SystemHealthState latestState) {
+        healthState = latestState;
+        snapshot = latestState.Snapshot;
+
+        if (snapshot is not null) {
+            BuildSnapshotIndexes(snapshot);
         }
+    }
+
+    /// <summary>
+    /// Resolves a node identifier to its configured display name.
+    /// </summary>
+    /// <param name="nodeId">The affected topology node identifier.</param>
+    /// <returns>The configured display name, or the identifier if unavailable.</returns>
+    private string GetNodeDisplayName(string nodeId) {
+        return NodeDefinitions.TryGetValue(
+            nodeId,
+            out TopologyNodeDefinition? node)
+                ? node.DisplayName
+                : nodeId;
+    }
+
+    /// <inheritdoc />
+    public void Dispose() {
+        isDisposed = true;
+        SnapshotStore.StateChanged -= HandleStateChanged;
     }
 
     /// <summary>
@@ -321,26 +398,84 @@
     }
 
     /// <summary>
-    /// Formats a timestamp as local time for compact display.
+    /// Provides a user-friendly label for a health endpoint.
+    /// </summary>
+    private static string FormatEndpointName(string endpoint) {
+        return endpoint switch {
+            "liveness" => "availability",
+            _ => endpoint
+        };
+    }
+
+    /// <summary>
+    /// Simplifies an endpoint diagnostic for the compact health alert.
+    /// </summary>
+    /// <param name="message">The probe failure message.</param>
+    /// <returns>A concise explanation suitable for the page.</returns>
+    private static string SimplifyProbeMessage(string message) {
+        return message switch {
+            "The alive request timed out." or "The health request timed out." =>
+                "timed out",
+            "The alive endpoint could not be reached."
+                or "The health endpoint could not be reached." =>
+                "could not be reached",
+            "The alive endpoint is not configured."
+                or "The health endpoint is not configured." =>
+                "is not configured",
+            "The health response could not be parsed." =>
+                "returned an unreadable response",
+            "The health response format is not supported." =>
+                "returned an unsupported response",
+            "The health endpoint returned an empty response." =>
+                "returned an empty response",
+            _ => message.TrimEnd('.')
+        };
+    }
+
+    /// <summary>
+    /// Formats the age of a health check without exposing local time-zone offsets.
+    /// </summary>
+    /// <param name="value">The check timestamp.</param>
+    /// <returns>A concise relative time.</returns>
+    private static string FormatElapsedTime(DateTimeOffset value) {
+        TimeSpan elapsed = DateTimeOffset.UtcNow - value;
+
+        if (elapsed < TimeSpan.FromMinutes(1)) {
+            return "less than a minute ago";
+        }
+
+        if (elapsed < TimeSpan.FromHours(1)) {
+            int minutes = (int)elapsed.TotalMinutes;
+            return minutes == 1
+                ? "1 minute ago"
+                : $"{minutes} minutes ago";
+        }
+
+        int hours = (int)elapsed.TotalHours;
+        return hours == 1
+            ? "1 hour ago"
+            : $"{hours} hours ago";
+    }
+
+    /// <summary>
+    /// Formats a timestamp for the detailed tooltip.
     /// </summary>
     /// <param name="value">The timestamp to format.</param>
-    /// <returns>The local time in hours, minutes, and seconds.</returns>
-    private static string FormatTime(
-        DateTimeOffset value) {
+    /// <returns>A local date and time without an offset suffix.</returns>
+    private static string FormatTime(DateTimeOffset value) {
         return value
             .ToLocalTime()
             .ToString("HH:mm:ss");
     }
 
     /// <summary>
-    /// Formats a timestamp as a complete local date and time.
+    /// Formats a timestamp for a detailed tooltip without showing its offset.
     /// </summary>
     /// <param name="value">The timestamp to format.</param>
-    /// <returns>The local date, time, and UTC offset.</returns>
-    private static string FormatFullTimestamp(
-        DateTimeOffset value) {
+    /// <returns>A local date and time.</returns>
+    private static string FormatFullTimestamp(DateTimeOffset value) {
         return value
             .ToLocalTime()
-            .ToString("yyyy-MM-dd HH:mm:ss zzz");
+            .ToString("d MMM yyyy, HH:mm:ss");
     }
 }

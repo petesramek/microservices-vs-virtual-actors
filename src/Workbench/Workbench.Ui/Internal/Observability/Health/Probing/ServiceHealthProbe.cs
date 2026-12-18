@@ -132,10 +132,12 @@ internal sealed class ServiceHealthProbe {
                 _options.AliveEndpoints,
                 nodeId,
                 out string? endpoint)) {
+            const string error = "The alive endpoint is not configured.";
             return new AvailabilityProbeResult(
                 ResourceAvailability.Unknown,
                 checkedAtUtc,
-                "The alive endpoint is not configured.");
+                error,
+                error);
         }
 
         try {
@@ -156,15 +158,19 @@ internal sealed class ServiceHealthProbe {
                         response.StatusCode));
         } catch (OperationCanceledException)
               when (!cancellationToken.IsCancellationRequested) {
+            const string error = "The alive request timed out.";
             return new AvailabilityProbeResult(
                 ResourceAvailability.Unavailable,
                 checkedAtUtc,
-                "The alive request timed out.");
+                error,
+                error);
         } catch (HttpRequestException) {
+            const string error = "The alive endpoint could not be reached.";
             return new AvailabilityProbeResult(
                 ResourceAvailability.Unavailable,
                 checkedAtUtc,
-                "The alive endpoint could not be reached.");
+                error,
+                error);
         }
     }
 

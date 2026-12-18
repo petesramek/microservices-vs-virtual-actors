@@ -10,12 +10,14 @@ using global::Observability.Health;
 /// <param name="Duration">The optional reported evaluation duration.</param>
 /// <param name="Description">The optional explanatory description.</param>
 /// <param name="Entries">Health entries indexed by stable entry key.</param>
+/// <param name="ProbeError">Why a usable endpoint response could not be collected.</param>
 internal sealed record HealthProbeResult(
     HealthStatus Status,
     DateTimeOffset CheckedAtUtc,
     TimeSpan? Duration,
     string? Description,
-    IReadOnlyDictionary<string, HealthEntryProbeResult> Entries) {
+    IReadOnlyDictionary<string, HealthEntryProbeResult> Entries,
+    string? ProbeError = null) {
     /// <summary>
     /// Creates an unavailable health result when no usable report can be
     /// collected.
@@ -32,6 +34,7 @@ internal sealed record HealthProbeResult(
             Duration: null,
             description,
             new Dictionary<string, HealthEntryProbeResult>(
-                StringComparer.Ordinal));
+                StringComparer.Ordinal),
+            ProbeError: description);
     }
 }

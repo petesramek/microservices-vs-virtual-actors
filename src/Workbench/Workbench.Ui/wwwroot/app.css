@@ -73,19 +73,12 @@ body {
     color: #374151;
 }
 
-.status-refresh,
 .secondary-button {
     border: 1px solid #d1d5db;
     background: white;
     color: #374151;
 }
 
-.status-refresh {
-    padding: .4rem .65rem;
-    font-size: .85rem;
-}
-
-.status-refresh:hover:not(:disabled),
 .secondary-button:hover:not(:disabled) {
     background: #f3f4f6;
 }

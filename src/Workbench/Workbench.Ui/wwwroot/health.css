@@ -25,38 +25,99 @@
     min-width: 0;
 }
 
-.system-health-header {
+.health-page-title-row {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: .9rem 1rem;
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: .85rem;
-    box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .75rem;
 }
 
-    .system-health-header > div {
-        min-width: 0;
+    .health-page-title-row h2 {
+        margin: 0 0 .25rem;
     }
 
-    .system-health-header .state-kicker {
-        margin-bottom: .15rem;
-        font-size: .68rem;
-    }
-
-    .system-health-header h2 {
-        margin: 0;
-        font-size: 1.05rem;
-    }
-
-.system-health-actions {
-    display: flex;
+.health-refresh-status {
+    display: inline-flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: .5rem;
+    gap: .35rem;
+    color: #6b7280;
+    font-size: .72rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.health-refresh-indicator {
+    width: .4rem;
+    height: .4rem;
     flex: 0 0 auto;
+    border-radius: 50%;
+    background: #16a34a;
+    animation: health-refresh-pulse .7s ease-out;
+}
+
+.health-probe-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    padding: .7rem .85rem;
+    border: 1px solid #fcd34d;
+    border-radius: .65rem;
+    background: #fffbeb;
+    color: #78350f;
+    font-size: .82rem;
+    line-height: 1.4;
+}
+
+.health-probe-alert-icon {
+    display: grid;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    background: #fef3c7;
+    color: #a16207;
+    font-size: .75rem;
+    font-weight: 800;
+}
+
+.health-probe-alert-content {
+    display: grid;
+    gap: .12rem;
+    min-width: 0;
+}
+
+.health-probe-alert-content strong {
+    color: #854d0e;
+}
+
+.health-last-success {
+    color: #78716c;
+    font-size: .74rem;
+}
+
+@keyframes health-refresh-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgb(22 163 74 / 40%);
+        transform: scale(.8);
+    }
+
+    100% {
+        box-shadow: 0 0 0 .35rem rgb(22 163 74 / 0%);
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .health-refresh-indicator {
+        animation: none;
+    }
+}
+
+.health-no-snapshot {
+    margin: 0;
+    color: #6b7280;
+    font-size: .875rem;
 }
 
 .system-health-groups {
@@ -65,13 +126,6 @@
     gap: 1rem;
     align-items: start;
     min-width: 0;
-}
-
-.system-health-updated {
-    margin: 0;
-    color: #6b7280;
-    font-size: .72rem;
-    text-align: right;
 }
 
 .health-summary {
@@ -98,27 +152,14 @@
     }
 
 @media (max-width: 720px) {
-    .system-health-header {
-        display: grid;
-        align-items: start;
-    }
-
-        .system-health-header .status-refresh {
-            width: 100%;
-        }
-
-    .system-health-actions {
-        display: grid;
-        grid-template-columns: 1fr;
-        width: 100%;
-    }
-
     .system-health-groups {
         grid-template-columns: 1fr;
     }
+}
 
-    .system-health-updated {
-        text-align: left;
+@media (prefers-reduced-motion: reduce) {
+    .health-refresh-indicator {
+        animation: none;
     }
 }
 
