@@ -83,7 +83,7 @@ internal static class EndpointRouteBuilderExtensions {
         PaymentsDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        var activity = Activity.Current;
+        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger(AuthorizationLoggerCategory);
 
         logger.AuthorizingPayment(
@@ -91,63 +91,104 @@ internal static class EndpointRouteBuilderExtensions {
             request.OrderId,
             request.CustomerId);
 
-        try {
-            PaymentAttempt? existing = await db.PaymentAttempts
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    paymentAttempt =>
-                        paymentAttempt.IdempotencyKey
-                        == request.IdempotencyKey,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (existing is not null) {
-                logger.PaymentAuthorizationCompleted(
-                    existing.PaymentId,
-                    existing.OrderId,
-                    existing.Authorized);
-
-                return Results.Ok(new AuthorizePaymentResponse(
-                    existing.Authorized,
-                    existing.Reason));
-            }
-
-            bool authorized = !request.SimulateFailure;
-            string? reason = authorized ? null : PaymentFailureReason;
-
-            db.PaymentAttempts.Add(new PaymentAttempt {
-                PaymentId = request.PaymentId,
-                OrderId = request.OrderId,
-                CustomerId = request.CustomerId,
-                IdempotencyKey = request.IdempotencyKey,
-                Authorized = authorized,
-                Reason = reason,
-            });
-
-            await db
-                .SaveChangesAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            logger.PaymentAuthorizationCompleted(
-                request.PaymentId,
-                request.OrderId,
-                authorized);
-
-            return Results.Ok(new AuthorizePaymentResponse(
-                authorized,
-                reason));
-        } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent("Payments.AuthorizePayment.Canceled"));
-
-            throw;
-        } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent("Payments.AuthorizePayment.Failed"));
-
-            logger.PaymentAuthorizationFailed(
+        return await ExecuteAsync(
+            activity,
+            () => AuthorizeCoreAsync(request, db, logger, cancellationToken),
+            exception => logger.PaymentAuthorizationFailed(
                 exception,
                 request.PaymentId,
                 request.OrderId,
-                request.CustomerId);
+                request.CustomerId),
+            "Payments.AuthorizePayment.Canceled",
+            "Payments.AuthorizePayment.Failed").ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Executes payment authorization or returns an existing idempotent result.
+    /// </summary>
+    private static async Task<IResult> AuthorizeCoreAsync(
+        AuthorizePaymentRequest request,
+        PaymentsDbContext db,
+        ILogger logger,
+        CancellationToken cancellationToken) {
+        PaymentAttempt? existing = await GetExistingAttemptAsync(
+            db,
+            request.IdempotencyKey,
+            cancellationToken).ConfigureAwait(false);
+
+        if (existing is not null) {
+            logger.PaymentAuthorizationCompleted(
+                existing.PaymentId,
+                existing.OrderId,
+                existing.Authorized);
+
+            return CreateAuthorizationResult(existing.Authorized, existing.Reason);
+        }
+
+        bool authorized = !request.SimulateFailure;
+        string? reason = authorized ? null : PaymentFailureReason;
+
+        PaymentAttempt attempt = CreatePaymentAttempt(request, authorized, reason);
+        db.PaymentAttempts.Add(attempt);
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        logger.PaymentAuthorizationCompleted(
+            request.PaymentId,
+            request.OrderId,
+            authorized);
+
+        return CreateAuthorizationResult(authorized, reason);
+    }
+
+    private static Task<PaymentAttempt?> GetExistingAttemptAsync(
+        PaymentsDbContext db,
+        string idempotencyKey,
+        CancellationToken cancellationToken) {
+        return db.PaymentAttempts
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                paymentAttempt => paymentAttempt.IdempotencyKey == idempotencyKey,
+                cancellationToken);
+    }
+
+    private static PaymentAttempt CreatePaymentAttempt(
+        AuthorizePaymentRequest request,
+        bool authorized,
+        string? reason) {
+        return new PaymentAttempt {
+            PaymentId = request.PaymentId,
+            OrderId = request.OrderId,
+            CustomerId = request.CustomerId,
+            IdempotencyKey = request.IdempotencyKey,
+            Authorized = authorized,
+            Reason = reason,
+        };
+    }
+
+    private static IResult CreateAuthorizationResult(
+        bool authorized,
+        string? reason) {
+        return Results.Ok(new AuthorizePaymentResponse(authorized, reason));
+    }
+
+    /// <summary>
+    /// Centralizes endpoint exception handling and instrumentation.
+    /// </summary>
+    private static async Task<IResult> ExecuteAsync(
+        Activity? activity,
+        Func<Task<IResult>> operation,
+        Action<Exception> logFailure,
+        string canceledEventName,
+        string failedEventName) {
+        try {
+            return await operation().ConfigureAwait(false);
+        } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent(canceledEventName));
+            throw;
+        } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent(failedEventName));
+            logFailure(exception);
 
             return Results.Problem(
                 statusCode: StatusCodes.Status500InternalServerError);

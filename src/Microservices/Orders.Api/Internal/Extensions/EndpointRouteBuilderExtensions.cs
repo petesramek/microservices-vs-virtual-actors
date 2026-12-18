@@ -59,42 +59,36 @@ internal static class EndpointRouteBuilderExtensions {
         OrdersDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        var activity = Activity.Current;
+        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.ResetInventory");
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
-        try {
-            db.Orders.RemoveRange(
-                await db.Orders
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false));
+        return await ExecuteAsync(
+            activity,
+            "Orders.ResetInventory.Canceled",
+            "Orders.ResetInventory.Failed",
+            async () => {
+                db.Orders.RemoveRange(
+                    await db.Orders
+                        .ToListAsync(cancellationToken)
+                        .ConfigureAwait(false));
 
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-            InventoryResponse inventory = await inventoryClient
-                .ResetAsync(request, cancellationToken)
-                .ConfigureAwait(false);
+                InventoryResponse inventory = await inventoryClient
+                    .ResetAsync(request, cancellationToken)
+                    .ConfigureAwait(false);
 
-            logger.InventoryReset(
-                inventory.ProductId,
-                inventory.AvailableQuantity);
+                logger.InventoryReset(
+                    inventory.ProductId,
+                    inventory.AvailableQuantity);
 
-            return Results.Ok(inventory);
-        } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent("Orders.ResetInventory.Canceled"));
-
-            throw;
-        } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent("Orders.ResetInventory.Failed"));
-
-            logger.InventoryResetFailed(
+                return Results.Ok(inventory);
+            },
+            exception => logger.InventoryResetFailed(
                 exception,
                 request.ProductId,
-                request.Quantity);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
+                request.Quantity)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -110,31 +104,26 @@ internal static class EndpointRouteBuilderExtensions {
         IInventoryClient inventoryClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        var activity = Activity.Current;
+        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.GetInventory");
 
-        try {
-            InventoryResponse inventory = await inventoryClient
-                .GetAsync(productId, cancellationToken)
-                .ConfigureAwait(false);
+        return await ExecuteAsync(
+            activity,
+            "Orders.GetInventory.Canceled",
+            "Orders.GetInventory.Failed",
+            async () => {
+                InventoryResponse inventory = await inventoryClient
+                    .GetAsync(productId, cancellationToken)
+                    .ConfigureAwait(false);
 
-            logger.InventoryRetrieved(
-                inventory.ProductId,
-                inventory.AvailableQuantity);
+                logger.InventoryRetrieved(
+                    inventory.ProductId,
+                    inventory.AvailableQuantity);
 
-            return Results.Ok(inventory);
-        } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent("Orders.GetInventory.Canceled"));
-
-            throw;
-        } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent("Orders.GetInventory.Failed"));
-
-            logger.InventoryRetrievalFailed(exception, productId);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
+                return Results.Ok(inventory);
+            },
+            exception => logger.InventoryRetrievalFailed(exception, productId))
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -154,7 +143,7 @@ internal static class EndpointRouteBuilderExtensions {
         IPaymentsClient paymentsClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        var activity = Activity.Current;
+        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.PlaceOrder");
 
         logger.PlacingOrder(
@@ -163,107 +152,22 @@ internal static class EndpointRouteBuilderExtensions {
             request.ProductId,
             request.Quantity);
 
-        try {
-            OrderRecord? existing = await db.Orders
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    order => order.IdempotencyKey == request.IdempotencyKey,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (existing is not null) {
-                logger.OrderCompletedWithStatus(
-                    existing.OrderId,
-                    existing.Status);
-
-                return Results.Ok(ToResponse(existing));
-            }
-
-            Guid reservationId = Guid.NewGuid();
-            OrderRecord order = new() {
-                OrderId = request.OrderId,
-                IdempotencyKey = request.IdempotencyKey,
-                CustomerId = request.CustomerId,
-                ProductId = request.ProductId,
-                Quantity = request.Quantity,
-                ReservationId = reservationId,
-                Status = nameof(OrderStatus.Created),
-            };
-
-            db.Orders.Add(order);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-            ReserveInventoryResponse reservation = await inventoryClient
-                .ReserveAsync(
-                    request.ProductId,
-                    new ReserveInventoryRequest(
-                        reservationId,
-                        request.OrderId,
-                        request.Quantity),
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (!reservation.Reserved) {
-                order.Status = nameof(OrderStatus.Rejected);
-                order.Reason = reservation.Reason;
-                await db.SaveChangesAsync(cancellationToken)
-                    .ConfigureAwait(false);
-
-                logger.OrderCompletedWithStatus(order.OrderId, order.Status);
-                return Results.Ok(ToResponse(order));
-            }
-
-            order.Status = nameof(OrderStatus.InventoryReserved);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-            AuthorizePaymentResponse payment = await paymentsClient
-                .AuthorizeAsync(
-                    new AuthorizePaymentRequest(
-                        Guid.NewGuid(),
-                        request.OrderId,
-                        request.CustomerId,
-                        request.IdempotencyKey,
-                        request.SimulatePaymentFailure),
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (!payment.Authorized) {
-                await inventoryClient.ReleaseAsync(
-                    request.ProductId,
-                    new ReleaseInventoryRequest(reservationId),
-                    cancellationToken).ConfigureAwait(false);
-
-                order.Status = nameof(OrderStatus.Rejected);
-                order.Reason = payment.Reason;
-                await db.SaveChangesAsync(cancellationToken)
-                    .ConfigureAwait(false);
-
-                logger.OrderCompletedWithStatus(order.OrderId, order.Status);
-                return Results.Ok(ToResponse(order));
-            }
-
-            order.Status = nameof(OrderStatus.Completed);
-            order.Reason = null;
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-            logger.OrderCompletedWithStatus(order.OrderId, order.Status);
-            return Results.Ok(ToResponse(order));
-        } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent("Orders.PlaceOrder.Canceled"));
-
-            throw;
-        } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent("Orders.PlaceOrder.Failed"));
-
-            logger.OrderPlacementFailed(
+        return await ExecuteAsync(
+            activity,
+            "Orders.PlaceOrder.Canceled",
+            "Orders.PlaceOrder.Failed",
+            () => PlaceOrderCoreAsync(
+                request,
+                db,
+                inventoryClient,
+                paymentsClient,
+                logger,
+                cancellationToken),
+            exception => logger.OrderPlacementFailed(
                 exception,
                 request.OrderId,
                 request.ProductId,
-                request.Quantity);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
+                request.Quantity)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -279,32 +183,154 @@ internal static class EndpointRouteBuilderExtensions {
         OrdersDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        var activity = Activity.Current;
+        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.GetOrder");
 
+        return await ExecuteAsync(
+            activity,
+            "Orders.GetOrder.Canceled",
+            "Orders.GetOrder.Failed",
+            async () => {
+                OrderRecord? order = await db.Orders
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        order => order.OrderId == orderId,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (order is null) {
+                    logger.OrderNotFound(orderId);
+                    return Results.NotFound();
+                }
+
+                logger.OrderRetrievedWithStatus(order.OrderId, order.Status);
+                return Results.Ok(ToResponse(order));
+            },
+            exception => logger.OrderRetrievalFailed(exception, orderId))
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> PlaceOrderCoreAsync(
+        RunScenarioRequest request,
+        OrdersDbContext db,
+        IInventoryClient inventoryClient,
+        IPaymentsClient paymentsClient,
+        ILogger logger,
+        CancellationToken cancellationToken) {
+        OrderRecord? existing = await db.Orders
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                order => order.IdempotencyKey == request.IdempotencyKey,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing is not null) {
+            logger.OrderCompletedWithStatus(existing.OrderId, existing.Status);
+            return Results.Ok(ToResponse(existing));
+        }
+
+        Guid reservationId = Guid.NewGuid();
+        OrderRecord order = CreateOrder(request, reservationId);
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        ReserveInventoryResponse reservation = await inventoryClient
+            .ReserveAsync(
+                request.ProductId,
+                new ReserveInventoryRequest(
+                    reservationId,
+                    request.OrderId,
+                    request.Quantity),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!reservation.Reserved) {
+            return await RejectOrderAsync(
+                order,
+                reservation.Reason,
+                db,
+                logger,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        order.Status = nameof(OrderStatus.InventoryReserved);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        AuthorizePaymentResponse payment = await paymentsClient
+            .AuthorizeAsync(
+                new AuthorizePaymentRequest(
+                    Guid.NewGuid(),
+                    request.OrderId,
+                    request.CustomerId,
+                    request.IdempotencyKey,
+                    request.SimulatePaymentFailure),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!payment.Authorized) {
+            await inventoryClient.ReleaseAsync(
+                request.ProductId,
+                new ReleaseInventoryRequest(reservationId),
+                cancellationToken).ConfigureAwait(false);
+
+            return await RejectOrderAsync(
+                order,
+                payment.Reason,
+                db,
+                logger,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        order.Status = nameof(OrderStatus.Completed);
+        order.Reason = null;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        logger.OrderCompletedWithStatus(order.OrderId, order.Status);
+        return Results.Ok(ToResponse(order));
+    }
+
+    private static OrderRecord CreateOrder(
+        RunScenarioRequest request,
+        Guid reservationId) {
+        return new OrderRecord {
+            OrderId = request.OrderId,
+            IdempotencyKey = request.IdempotencyKey,
+            CustomerId = request.CustomerId,
+            ProductId = request.ProductId,
+            Quantity = request.Quantity,
+            ReservationId = reservationId,
+            Status = nameof(OrderStatus.Created),
+        };
+    }
+
+    private static async Task<IResult> RejectOrderAsync(
+        OrderRecord order,
+        string? reason,
+        OrdersDbContext db,
+        ILogger logger,
+        CancellationToken cancellationToken) {
+        order.Status = nameof(OrderStatus.Rejected);
+        order.Reason = reason;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        logger.OrderCompletedWithStatus(order.OrderId, order.Status);
+        return Results.Ok(ToResponse(order));
+    }
+
+    private static async Task<IResult> ExecuteAsync(
+        Activity? activity,
+        string canceledEventName,
+        string failedEventName,
+        Func<Task<IResult>> operation,
+        Action<Exception> logFailure) {
         try {
-            OrderRecord? order = await db.Orders
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    order => order.OrderId == orderId,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (order is null) {
-                logger.OrderNotFound(orderId);
-                return Results.NotFound();
-            }
-
-            logger.OrderRetrievedWithStatus(order.OrderId, order.Status);
-            return Results.Ok(ToResponse(order));
+            return await operation().ConfigureAwait(false);
         } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent("Orders.GetOrder.Canceled"));
-
+            activity?.AddEvent(new ActivityEvent(canceledEventName));
             throw;
         } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent("Orders.GetOrder.Failed"));
-
-            logger.OrderRetrievalFailed(exception, orderId);
+            activity?.AddEvent(new ActivityEvent(failedEventName));
+            logFailure(exception);
 
             return Results.Problem(
                 statusCode: StatusCodes.Status500InternalServerError);

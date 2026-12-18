@@ -22,8 +22,7 @@ public sealed class InventoryDbContext(
     /// Gets the inventory reservations tracked by the context.
     /// </summary>
     /// <value>The inventory-reservation entity set.</value>
-    public DbSet<InventoryReservation> Reservations =>
-        Set<InventoryReservation>();
+    public DbSet<InventoryReservation> Reservations => Set<InventoryReservation>();
 
     /// <summary>
     /// Applies the inventory entity mappings to the database model.
@@ -39,9 +38,7 @@ public sealed class InventoryDbContext(
 
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.ApplyConfiguration(
-            new InventoryItemEntityConfiguration());
-        modelBuilder.ApplyConfiguration(
-            new InventoryReservationEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new InventoryItemEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new InventoryReservationEntityConfiguration());
     }
 }

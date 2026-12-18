@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 /// Configures the Entity Framework Core mapping for
 /// <see cref="InventoryReservation"/>.
 /// </summary>
-internal sealed class InventoryReservationEntityConfiguration
-    : IEntityTypeConfiguration<InventoryReservation> {
+internal sealed class InventoryReservationEntityConfiguration : IEntityTypeConfiguration<InventoryReservation> {
     /// <summary>
     /// Defines the maximum length of inventory product identifiers.
     /// </summary>

@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 /// Configures the Entity Framework Core mapping for
 /// <see cref="InventoryItem"/>.
 /// </summary>
-internal sealed class InventoryItemEntityConfiguration
-    : IEntityTypeConfiguration<InventoryItem> {
+internal sealed class InventoryItemEntityConfiguration : IEntityTypeConfiguration<InventoryItem> {
     /// <summary>
     /// Defines the maximum length of inventory product identifiers.
     /// </summary>
