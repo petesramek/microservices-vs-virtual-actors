@@ -1,7 +1,7 @@
 namespace Inventory.Api;
 
 using Hosting.ServiceDefaults.Extensions;
-using Inventory.Api.Extensions;
+using Inventory.Api.Internal.Extensions;
 using Inventory.Api.Internal.Infrastructure;
 using Inventory.Api.Internal.Observability.Health;
 using Inventory.Api.Internal.Observability.Logging;

@@ -1,5 +1,6 @@
 namespace Payments.Api.Internal.Extensions;
 
+using Hosting.ServiceDefaults.Observability;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Payments.Api.Internal.Infrastructure;
 using Payments.Api.Internal.Observability.Logging;
 using Payments.Api.Models;
+using System.Diagnostics;
 using Workbench.Contracts.Payments;
 
 /// <summary>
@@ -81,8 +83,8 @@ internal static class EndpointRouteBuilderExtensions {
         PaymentsDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        ILogger logger =
-            loggerFactory.CreateLogger(AuthorizationLoggerCategory);
+        var activity = Activity.Current;
+        ILogger logger = loggerFactory.CreateLogger(AuthorizationLoggerCategory);
 
         logger.AuthorizingPayment(
             request.PaymentId,
@@ -135,8 +137,12 @@ internal static class EndpointRouteBuilderExtensions {
                 authorized,
                 reason));
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Payments.AuthorizePayment.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Payments.AuthorizePayment.Failed"));
+
             logger.PaymentAuthorizationFailed(
                 exception,
                 request.PaymentId,

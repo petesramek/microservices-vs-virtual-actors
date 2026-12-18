@@ -1,16 +1,18 @@
-namespace Inventory.Api.Extensions;
+namespace Inventory.Api.Internal.Extensions;
 
+using Hosting.ServiceDefaults.Observability;
 using Inventory.Api.Internal.Infrastructure;
 using Inventory.Api.Internal.Observability.Logging;
 using Inventory.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using System.Diagnostics;
 using Workbench.Contracts.Inventory;
 
 /// <summary>
 /// Provides endpoint mappings for the inventory service.
 /// </summary>
-internal static class InventoryEndpointRouteBuilderExtensions {
+internal static class EndpointRouteBuilderExtensions {
     /// <summary>
     /// Maps the inventory service information, inventory operations, and shared
     /// health endpoints.
@@ -33,12 +35,8 @@ internal static class InventoryEndpointRouteBuilderExtensions {
 
         endpoints.MapPost("/api/inventory/reset", ResetInventoryAsync);
         endpoints.MapGet("/api/inventory/{productId}", GetInventoryAsync);
-        endpoints.MapPost(
-            "/api/inventory/{productId}/reserve",
-            ReserveInventoryAsync);
-        endpoints.MapPost(
-            "/api/inventory/{productId}/release",
-            ReleaseInventoryAsync);
+        endpoints.MapPost("/api/inventory/{productId}/reserve", ReserveInventoryAsync);
+        endpoints.MapPost("/api/inventory/{productId}/release", ReleaseInventoryAsync);
 
         return endpoints;
     }
@@ -56,7 +54,10 @@ internal static class InventoryEndpointRouteBuilderExtensions {
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
+
         ILogger logger = loggerFactory.CreateLogger("Inventory.Reset");
+
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
         try {
@@ -86,8 +87,12 @@ internal static class InventoryEndpointRouteBuilderExtensions {
                 item.ProductId,
                 item.AvailableQuantity));
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Inventory.ResetInventory.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Inventory.ResetInventory.Failed"));
+
             logger.InventoryResetFailed(
                 exception,
                 request.ProductId,
@@ -111,6 +116,7 @@ internal static class InventoryEndpointRouteBuilderExtensions {
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Inventory.Get");
 
         try {
@@ -133,8 +139,12 @@ internal static class InventoryEndpointRouteBuilderExtensions {
 
             return Results.Ok(response);
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Inventory.GetInventory.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Inventory.GetInventory.Failed"));
+
             logger.InventoryRetrievalFailed(exception, productId);
 
             return Results.Problem(
@@ -157,6 +167,7 @@ internal static class InventoryEndpointRouteBuilderExtensions {
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Inventory.Reserve");
         logger.ReservingInventory(
             productId,
@@ -241,8 +252,12 @@ internal static class InventoryEndpointRouteBuilderExtensions {
                     item.AvailableQuantity));
             }
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Inventory.ReserveInventory.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Inventory.ReserveInventory.Failed"));
+
             logger.InventoryReservationFailed(
                 exception,
                 productId,
@@ -270,6 +285,7 @@ internal static class InventoryEndpointRouteBuilderExtensions {
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Inventory.Release");
         logger.ReleasingInventory(productId, request.ReservationId);
 
@@ -319,8 +335,12 @@ internal static class InventoryEndpointRouteBuilderExtensions {
                 productId,
                 item.AvailableQuantity));
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Inventory.ReleaseInventory.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Inventory.ReleaseInventory.Failed"));
+
             logger.InventoryReleaseFailed(
                 exception,
                 productId,

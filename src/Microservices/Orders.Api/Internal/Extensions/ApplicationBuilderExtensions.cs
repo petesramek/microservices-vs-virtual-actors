@@ -8,7 +8,7 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Provides request-pipeline configuration for the Orders API.
 /// </summary>
-internal static class OrdersApplicationBuilderExtensions {
+internal static class ApplicationBuilderExtensions {
     /// <summary>
     /// Adds a logging scope for requests that provide a correlation identifier.
     /// </summary>

@@ -1,10 +1,12 @@
 namespace Orders.Api.Internal.Extensions;
 
+using Hosting.ServiceDefaults.Observability;
 using Microsoft.EntityFrameworkCore;
 using Orders.Api.Internal.Clients.Abstraction;
 using Orders.Api.Internal.Infrastructure;
 using Orders.Api.Logging;
 using Orders.Api.Models;
+using System.Diagnostics;
 using Workbench.Contracts.Inventory;
 using Workbench.Contracts.Orders;
 using Workbench.Contracts.Payments;
@@ -13,7 +15,7 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Provides endpoint mappings for the Orders API.
 /// </summary>
-internal static class OrdersEndpointRouteBuilderExtensions {
+internal static class EndpointRouteBuilderExtensions {
     /// <summary>
     /// Maps service information, scenario reset, inventory lookup, order
     /// placement, order retrieval, and shared health endpoints.
@@ -57,6 +59,7 @@ internal static class OrdersEndpointRouteBuilderExtensions {
         OrdersDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.ResetInventory");
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
@@ -78,8 +81,12 @@ internal static class OrdersEndpointRouteBuilderExtensions {
 
             return Results.Ok(inventory);
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Orders.ResetInventory.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Orders.ResetInventory.Failed"));
+
             logger.InventoryResetFailed(
                 exception,
                 request.ProductId,
@@ -103,6 +110,7 @@ internal static class OrdersEndpointRouteBuilderExtensions {
         IInventoryClient inventoryClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.GetInventory");
 
         try {
@@ -116,8 +124,12 @@ internal static class OrdersEndpointRouteBuilderExtensions {
 
             return Results.Ok(inventory);
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Orders.GetInventory.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Orders.GetInventory.Failed"));
+
             logger.InventoryRetrievalFailed(exception, productId);
 
             return Results.Problem(
@@ -142,7 +154,9 @@ internal static class OrdersEndpointRouteBuilderExtensions {
         IPaymentsClient paymentsClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.PlaceOrder");
+
         logger.PlacingOrder(
             request.OrderId,
             request.CustomerId,
@@ -235,8 +249,12 @@ internal static class OrdersEndpointRouteBuilderExtensions {
             logger.OrderCompletedWithStatus(order.OrderId, order.Status);
             return Results.Ok(ToResponse(order));
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Orders.PlaceOrder.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Orders.PlaceOrder.Failed"));
+
             logger.OrderPlacementFailed(
                 exception,
                 request.OrderId,
@@ -261,6 +279,7 @@ internal static class OrdersEndpointRouteBuilderExtensions {
         OrdersDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        var activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.GetOrder");
 
         try {
@@ -279,8 +298,12 @@ internal static class OrdersEndpointRouteBuilderExtensions {
             logger.OrderRetrievedWithStatus(order.OrderId, order.Status);
             return Results.Ok(ToResponse(order));
         } catch (OperationCanceledException) {
+            activity?.AddEvent(new ActivityEvent("Orders.GetOrder.Canceled"));
+
             throw;
         } catch (Exception exception) {
+            activity?.AddEvent(new ActivityEvent("Orders.GetOrder.Failed"));
+
             logger.OrderRetrievalFailed(exception, orderId);
 
             return Results.Problem(

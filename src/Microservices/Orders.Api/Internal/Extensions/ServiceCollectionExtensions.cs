@@ -9,7 +9,7 @@ using Orders.Api.Internal.Observability.Health;
 /// <summary>
 /// Provides dependency-injection registration for the Orders API.
 /// </summary>
-internal static class OrdersServiceCollectionExtensions {
+internal static class ServiceCollectionExtensions {
     /// <summary>
     /// Registers Orders API persistence, downstream HTTP clients, and health
     /// checks.
