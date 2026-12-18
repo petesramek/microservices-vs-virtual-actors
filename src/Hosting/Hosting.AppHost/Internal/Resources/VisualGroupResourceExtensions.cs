@@ -17,8 +17,9 @@ internal static class VisualGroupResourceExtensions {
     /// <param name="children">The resources to include in the group.</param>
     /// <returns>The builder for the added visual group resource.</returns>
     /// <remarks>
-    /// The group is excluded from the deployment manifest and has no lifecycle
-    /// or health state. Each child is assigned the group as its parent.
+    /// The group is excluded from the deployment manifest and reports only a
+    /// neutral <code>Group</code> state, without lifecycle or health aggregation. Each child
+    /// is assigned the group as its parent.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="builder"/> or <paramref name="children"/> is
@@ -50,6 +51,7 @@ internal static class VisualGroupResourceExtensions {
             .AddResource(resource)
             .WithInitialState(new CustomResourceSnapshot {
                 ResourceType = displayName,
+                State = "Group",
                 Properties = [
                     new(
                         CustomResourceKnownProperties.Source,

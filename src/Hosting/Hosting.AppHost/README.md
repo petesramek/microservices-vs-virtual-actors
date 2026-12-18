@@ -91,7 +91,7 @@ See [Observability and operations](docs/16-observability-and-operations.md), the
 
 The Topology page is a text-based explanation of the intended architecture. It describes the Workbench request path, service ownership, actor identities, Orleans runtime boundary, and dependency relationships.
 
-The AppHost adapts its Aspire resources into the shared, framework-neutral topology definition and serializes that contract for the Workbench UI. The UI builds its topology and calculates group health from the shared model and live observations; it does not depend on Aspire resource state. Aspire's parent groups are visual-only and have no lifecycle or health state.
+The AppHost adapts its Aspire resources into the shared, framework-neutral topology definition and serializes that contract for the Workbench UI. The UI builds its topology and calculates group health from the shared model and live observations; it does not depend on Aspire resource state. Aspire's parent groups are visual-only, display a neutral `Group` state, and do not aggregate health or lifecycle state.
 
 It does not display live resource state or availability. Runtime topology-aware health belongs on the Health page.
 
