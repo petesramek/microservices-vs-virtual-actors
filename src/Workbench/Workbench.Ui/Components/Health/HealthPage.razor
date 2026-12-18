@@ -14,9 +14,8 @@
 <PageTitle>System Health</PageTitle>
 
 <HeadContent>
-    <link rel="stylesheet" href="health.css" />
+    <link rel="stylesheet" href="@Assets["health.css"]" />
 </HeadContent>
-
 <section class="health-page"
          aria-labelledby="health-page-title">
     <header class="page-heading health-page-header">
@@ -27,7 +26,7 @@
                       class="health-refresh-status"
                       title="Last check: @FormatFullTimestamp(lastCheckedUtc)">
                     <span class="health-refresh-indicator" aria-hidden="true"></span>
-                    Checked @FormatTime(lastCheckedUtc)
+                    Last checked @FormatTime(lastCheckedUtc)
                 </span>
             }
         </div>
@@ -39,31 +38,56 @@
 
     <section class="system-health"
              aria-labelledby="health-page-title">
-        @if (!string.IsNullOrWhiteSpace(healthState?.PollingError)) {
-            <section class="health-probe-alert" role="alert">
-                <span class="health-probe-alert-icon" aria-hidden="true">!</span>
-                <div class="health-probe-alert-content">
-                    <strong>Couldn’t collect the latest health data.</strong>
-                    <span>The server will retry automatically.</span>
-                    @if (healthState?.LastSuccessfulPollUtc is DateTimeOffset lastSuccessfulPollUtc) {
-                        <span class="health-last-success"
-                              title="Last complete check: @FormatFullTimestamp(lastSuccessfulPollUtc)">
-                            Last complete check @FormatElapsedTime(lastSuccessfulPollUtc)
-                        </span>
-                    } else {
-                        <span class="health-last-success">No complete check yet</span>
+        @if (!string.IsNullOrWhiteSpace(healthState?.PollingError)
+            || ProbeFailures.Count > 0
+            || UnknownDependencyCount > 0) {
+            <section class="health-notice health-notice--warning"
+                     role="@HealthNoticeRole"
+                     aria-label="Health observations needing attention">
+                <span class="health-notice-icon" aria-hidden="true">!</span>
+                <div class="health-notice-content">
+                    @if (!string.IsNullOrWhiteSpace(healthState?.PollingError)) {
+                        <strong>Couldn’t collect the latest health data.</strong>
+                        <p>The server will retry automatically.</p>
+                    } else if (ProbeFailures.Count > 0) {
+                        <strong>Health checks need attention</strong>
+                        <p>Probe failures below mean current service health may be incomplete.</p>
+                    } else if (UnknownDependencyCount > 0) {
+                        <strong>Some dependency health is unavailable</strong>
                     }
-                </div>
-            </section>
-        } else if (ProbeFailures.Count > 0) {
-            <section class="health-probe-alert" role="alert">
-                <span class="health-probe-alert-icon" aria-hidden="true">!</span>
-                <div class="health-probe-alert-content">
-                    <strong>Couldn’t check one or more services.</strong>
-                    <span>@ProbeFailureSummary</span>
-                    <span class="health-last-success">
-                        Checking again automatically. @LastSuccessfulCheckText
-                    </span>
+
+                    @foreach (IGrouping<string, HealthProbeFailure> failures in ProbeFailureGroups) {
+                        <div class="health-notice-detail">
+                            <strong>@GetNodeDisplayName(failures.Key)</strong>
+                            <ul>
+                                @foreach (HealthProbeFailure failure in failures) {
+                                    <li>
+                                        @FormatEndpointName(failure.Endpoint) check @SimplifyProbeMessage(failure.Message).
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    @if (UnknownDependencyCount > 0) {
+                        <div class="health-notice-detail">
+                            <strong>@FormatUnknownDependencyCount(UnknownDependencyCount)</strong>
+                            <ul>
+                                @foreach (TopologyEdgeSnapshot edge in UnknownDependencies) {
+                                    <li>@GetNodeDisplayName(edge.SourceNodeId) → @GetNodeDisplayName(edge.TargetNodeId)</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    @if ((!string.IsNullOrWhiteSpace(healthState?.PollingError)
+                            || ProbeFailures.Count > 0)
+                        && healthState?.LastSuccessfulPollUtc is DateTimeOffset lastSuccessfulPollUtc) {
+                        <span class="health-notice-footnote"
+                              title="Last fully successful check: @FormatFullTimestamp(lastSuccessfulPollUtc)">
+                            Last fully successful check @FormatElapsedTime(lastSuccessfulPollUtc).
+                        </span>
+                    }
                 </div>
             </section>
         }
@@ -87,15 +111,6 @@
                            NodeCount="@NodeCount"
                            ResourceIssueCount="@ResourceIssueCount"
                            DependencyIssueCount="@DependencyIssueCount" />
-
-            if (UnmonitoredDependencyCount > 0) {
-                <section class="card system-health-warning"
-                         role="status">
-                    <strong>
-                        @FormatUnmonitoredDependencyCount(UnmonitoredDependencyCount)
-                    </strong>
-                </section>
-            }
 
             <div class="system-health-groups">
                 @foreach (TopologyGroupDefinition group in Definition.Groups) {
@@ -142,41 +157,35 @@
         snapshot?.GeneratedAtUtc ?? healthState?.LastAttemptUtc;
 
     /// <summary>
-    /// Gets concise endpoint diagnostics grouped by service and failure reason.
+    /// Gets the appropriate live-region role for the current warning state.
     /// </summary>
-    private string ProbeFailureSummary => string.Join(
-        "; ",
-        ProbeFailures
-            .GroupBy(static failure => failure.NodeId, StringComparer.Ordinal)
-            .Select(group => {
-                string details = string.Join(
-                    "; ",
-                    group.GroupBy(
-                            static failure => SimplifyProbeMessage(failure.Message),
-                            StringComparer.Ordinal)
-                        .Select(failures => {
-                            string[] endpointNames = failures
-                                .Select(static failure => FormatEndpointName(failure.Endpoint))
-                                .Distinct(StringComparer.Ordinal)
-                                .ToArray();
-                            string endpoints = string.Join(
-                                " and ",
-                                endpointNames);
-                            string checkLabel = endpointNames.Length == 1
-                                ? "check"
-                                : "checks";
-                            return $"{endpoints} {checkLabel} {failures.Key}.";
-                        }));
-                return $"{GetNodeDisplayName(group.Key)}: {details}";
-            }));
+    private string HealthNoticeRole =>
+        !string.IsNullOrWhiteSpace(healthState?.PollingError)
+            || ProbeFailures.Count > 0
+                ? "alert"
+                : "status";
 
     /// <summary>
-    /// Gets the last fully successful poll time in concise relative form.
+    /// Gets probe failures grouped by affected service.
     /// </summary>
-    private string LastSuccessfulCheckText =>
-        healthState?.LastSuccessfulPollUtc is DateTimeOffset checkedAtUtc
-            ? $"Last fully successful check {FormatElapsedTime(checkedAtUtc)}."
-            : "No fully successful check yet.";
+    private IEnumerable<IGrouping<string, HealthProbeFailure>> ProbeFailureGroups =>
+        ProbeFailures.GroupBy(
+            static failure => failure.NodeId,
+            StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets dependencies whose health has not been reported.
+    /// </summary>
+    private IReadOnlyList<TopologyEdgeSnapshot> UnknownDependencies =>
+        EdgeSnapshots.Values
+            .Where(static edge => edge.Health == HealthStatus.Unknown)
+            .ToArray();
+
+    /// <summary>
+    /// Gets the number of dependencies without a known health result.
+    /// </summary>
+    private int UnknownDependencyCount =>
+        UnknownDependencies.Count;
 
     /// <summary>
     /// Gets the static topology definition used to interpret snapshots.
@@ -388,13 +397,12 @@
     /// <summary>
     /// Formats the number of dependencies whose health is unknown.
     /// </summary>
-    /// <param name="count">The number of unmonitored dependencies.</param>
-    /// <returns>A grammatically appropriate status message.</returns>
-    private static string FormatUnmonitoredDependencyCount(
-        int count) {
+    /// <param name="count">The number of dependencies without known health.</param>
+    /// <returns>A concise explanation of the unavailable dependency health.</returns>
+    private static string FormatUnknownDependencyCount(int count) {
         return count == 1
-            ? "1 dependency is not currently monitored."
-            : $"{count} dependencies are not currently monitored.";
+            ? "Health is unavailable for 1 dependency."
+            : $"Health is unavailable for {count} dependencies.";
     }
 
     /// <summary>
@@ -402,7 +410,8 @@
     /// </summary>
     private static string FormatEndpointName(string endpoint) {
         return endpoint switch {
-            "liveness" => "availability",
+            "liveness" => "Availability",
+            "health" => "Health",
             _ => endpoint
         };
     }

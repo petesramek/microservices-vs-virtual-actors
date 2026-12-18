@@ -42,7 +42,7 @@ if (!app.Environment.IsDevelopment()) {
     app.UseExceptionHandler("/Error");
 }
 
-app.UseStaticFiles();
+app.MapStaticAssets();
 app.UseAntiforgery();
 
 app.MapRazorComponents<App>()
