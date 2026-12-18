@@ -78,18 +78,17 @@ internal static class HealthGroupResourceExtensions {
                 ],
             })
             .ExcludeFromManifest()
-            .OnInitializeResource((group, context, cancellationToken) => {
+            .OnInitializeResource(async (group, context, cancellationToken) => {
                 ResourceNotificationService notificationService = context.Services
                     .GetRequiredService<ResourceNotificationService>();
 
-                _ = MonitorChildrenAsync(
+                await MonitorChildrenAsync(
                     group,
                     childResources,
                     notificationService,
                     healthStatusEvaluator,
-                    cancellationToken);
-
-                return Task.CompletedTask;
+                    cancellationToken
+                ).ConfigureAwait(false);
             });
 
         foreach (IResourceBuilder<TResource> child in children) {
@@ -203,10 +202,7 @@ internal static class HealthGroupResourceExtensions {
     private static HealthStatus ResolveStatus(
         string childName,
         IReadOnlyDictionary<string, CustomResourceSnapshot> childSnapshots) {
-        if (!childSnapshots.TryGetValue(
-                childName,
-                out CustomResourceSnapshot? snapshot)
-            || IsStarting(snapshot)) {
+        if (!childSnapshots.TryGetValue(childName, out CustomResourceSnapshot? snapshot) || IsStarting(snapshot)) {
             return HealthStatus.Starting;
         }
 
@@ -265,27 +261,27 @@ internal static class HealthGroupResourceExtensions {
     /// <param name="state">The aggregate health group state.</param>
     /// <returns>The Dashboard resource state snapshot.</returns>
     /// <remarks>
-    /// Unsupported values are displayed as unknown so the Dashboard remains
-    /// usable if the enum is extended without adding a dedicated visual style.
+    /// Aspire has no built-in resource states for degraded, unhealthy, or unknown
+    /// health, so the closest available resource states are used with styles that
+    /// communicate the aggregate health severity.
     /// </remarks>
-    private static ResourceStateSnapshot CreateStateSnapshot(
-        HealthGroupState state) {
+    private static ResourceStateSnapshot CreateStateSnapshot(HealthGroupState state) {
         return state switch {
             HealthGroupState.Starting => new(
-                "Starting",
+                KnownResourceStates.Starting,
                 KnownResourceStateStyles.Info),
             HealthGroupState.Healthy => new(
-                "Healthy",
+                KnownResourceStates.Active,
                 KnownResourceStateStyles.Success),
             HealthGroupState.Degraded => new(
-                "Degraded",
+                KnownResourceStates.Waiting,
                 KnownResourceStateStyles.Warn),
             HealthGroupState.Unhealthy => new(
-                "Unhealthy",
+                KnownResourceStates.RuntimeUnhealthy,
                 KnownResourceStateStyles.Error),
             _ => new(
-                "Unknown",
-                KnownResourceStateStyles.Info),
+                KnownResourceStates.Waiting,
+                KnownResourceStateStyles.Warn),
         };
     }
 }
