@@ -41,12 +41,13 @@ internal static class HealthGroupResourceExtensions {
     /// <paramref name="name"/> or <paramref name="displayName"/> is empty or
     /// whitespace, or <paramref name="children"/> contains no resources.
     /// </exception>
-    public static IResourceBuilder<HealthGroupResource> AddHealthGroup(
+    public static IResourceBuilder<HealthGroupResource> AddHealthGroup<TResource>(
         this IDistributedApplicationBuilder builder,
         IHealthStatusEvaluator healthStatusEvaluator,
         string name,
         string displayName,
-        params IResourceBuilder<ProjectResource>[] children) {
+        params IResourceBuilder<TResource>[] children)
+        where TResource : IResource {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(healthStatusEvaluator);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -91,7 +92,7 @@ internal static class HealthGroupResourceExtensions {
                 return Task.CompletedTask;
             });
 
-        foreach (IResourceBuilder<ProjectResource> child in children) {
+        foreach (IResourceBuilder<TResource> child in children) {
             child.WithParentRelationship(resource);
         }
 

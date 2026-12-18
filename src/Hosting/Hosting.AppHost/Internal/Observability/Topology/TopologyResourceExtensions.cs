@@ -79,16 +79,19 @@ internal static class TopologyResourceExtensions {
     /// The configured topology is invalid, or a registered service does not
     /// expose the named <c>http</c> endpoint required for endpoint references.
     /// </exception>
-    public static TopologyDefinition AddTopology(
+    public static TopologyDefinition AddTopology<TResource>(
         this IDistributedApplicationBuilder builder,
         IHealthStatusEvaluator healthStatusEvaluator,
-        IResourceBuilder<ProjectResource> topologyProvider,
-        Action<TopologyBuilder> configure) {
+        TResource topologyProvider,
+        Action<TopologyBuilder> configure)
+        where TResource : IResourceWithEndpoints, IResourceWithEnvironment {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(healthStatusEvaluator);
         ArgumentNullException.ThrowIfNull(topologyProvider);
         ArgumentNullException.ThrowIfNull(configure);
 
+        IResourceBuilder<TResource> topologyProviderBuilder =
+            builder.CreateResourceBuilder(topologyProvider);
         TopologyBuilder topology = new();
         configure(topology);
 
@@ -101,12 +104,13 @@ internal static class TopologyResourceExtensions {
             definition.Groups,
             healthStatusEvaluator);
 
-        topologyProvider.WithEnvironment(
+        topologyProviderBuilder.WithEnvironment(
             TopologyConfigurationName,
             JsonSerializer.Serialize(definition));
 
         AddServiceEndpointConfiguration(
-            topologyProvider,
+            builder,
+            topologyProviderBuilder,
             topology,
             definition.Nodes);
 
@@ -163,24 +167,26 @@ internal static class TopologyResourceExtensions {
         IReadOnlyCollection<TopologyGroupDefinition> groups,
         IHealthStatusEvaluator healthStatusEvaluator) {
         foreach (TopologyGroupDefinition group in groups) {
-            IResourceBuilder<ProjectResource>[] resources = group.NodeIds
+            IResourceWithEndpoints[] resources = group.NodeIds
                 .Select(topology.TryGetProjectResource)
                 .Where(static resource => resource is not null)
-                .Cast<IResourceBuilder<ProjectResource>>()
-                .DistinctBy(
-                    static resource => resource.Resource.Name,
-                    StringComparer.Ordinal)
+                .Cast<IResourceWithEndpoints>()
+                .DistinctBy(static resource => resource.Name, StringComparer.Ordinal)
                 .ToArray();
 
             if (resources.Length == 0) {
                 continue;
             }
 
+            IResourceBuilder<IResourceWithEndpoints>[] resourceBuilders = resources
+                .Select(resource => builder.CreateResourceBuilder(resource))
+                .ToArray();
+
             builder.AddHealthGroup(
                 healthStatusEvaluator,
                 group.Id,
                 group.DisplayName,
-                resources);
+                resourceBuilders);
         }
     }
 
@@ -188,6 +194,9 @@ internal static class TopologyResourceExtensions {
     /// Adds health and liveness endpoint references for each service node to
     /// the topology-provider resource.
     /// </summary>
+    /// <param name="builder">
+    /// The distributed application builder used to resolve service endpoints.
+    /// </param>
     /// <param name="topologyProvider">
     /// The project resource that receives the endpoint environment variables.
     /// </param>
@@ -200,17 +209,18 @@ internal static class TopologyResourceExtensions {
     /// named <c>http</c>. Health and liveness paths are fixed to
     /// <c>/health</c> and <c>/alive</c>, respectively.
     /// </remarks>
-    private static void AddServiceEndpointConfiguration(
-        IResourceBuilder<ProjectResource> topologyProvider,
+    private static void AddServiceEndpointConfiguration<TResource>(
+        IDistributedApplicationBuilder builder,
+        IResourceBuilder<TResource> topologyProvider,
         TopologyBuilder topology,
-        IReadOnlyCollection<TopologyNodeDefinition> nodes) {
+        IReadOnlyCollection<TopologyNodeDefinition> nodes)
+        where TResource : IResourceWithEnvironment {
         foreach (TopologyNodeDefinition node in nodes) {
             if (node.Kind != TopologyNodeKind.Service) {
                 continue;
             }
 
-            IResourceBuilder<ProjectResource> resource =
-                topology.GetProjectResource(node.Id);
+            IResourceWithEndpoints resource = topology.GetProjectResource(node.Id);
 
             topologyProvider.WithEnvironment(
                 CreateConfigurationName(

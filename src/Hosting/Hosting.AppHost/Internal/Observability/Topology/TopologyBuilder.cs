@@ -50,7 +50,7 @@ internal sealed class TopologyBuilder {
     /// Maps service-node identifiers to their backing Aspire project
     /// resources. Non-project nodes are intentionally excluded.
     /// </summary>
-    private readonly Dictionary<string, IResourceBuilder<ProjectResource>>
+    private readonly Dictionary<string, IResourceWithEndpoints>
         projectResources = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -129,14 +129,14 @@ internal sealed class TopologyBuilder {
     /// A node with the resource's name is already registered.
     /// </exception>
     public TopologyBuilder AddService(
-        IResourceBuilder<ProjectResource> resource,
+        IResourceWithEndpoints resource,
         string displayName,
         string healthEntryKey = SelfHealthEntryKey) {
         ArgumentNullException.ThrowIfNull(resource);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentException.ThrowIfNullOrWhiteSpace(healthEntryKey);
 
-        string nodeId = resource.Resource.Name;
+        string nodeId = resource.Name;
 
         RegisterNode(
             new TopologyNodeDefinition(
@@ -185,14 +185,14 @@ internal sealed class TopologyBuilder {
     public TopologyBuilder AddStorage(
         string id,
         string displayName,
-        IResourceBuilder<ProjectResource> provider,
+        IResourceWithEndpoints provider,
         string healthEntryKey) {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentException.ThrowIfNullOrWhiteSpace(healthEntryKey);
 
-        string providerNodeId = provider.Resource.Name;
+        string providerNodeId = provider.Name;
 
         EnsureServiceIsRegistered(
             providerNodeId,
@@ -244,12 +244,13 @@ internal sealed class TopologyBuilder {
     /// The dependency is a self-reference or its source-target pair is already
     /// registered.
     /// </exception>
-    public TopologyBuilder AddDependency(
-        IResourceBuilder<ProjectResource> source,
-        IResourceBuilder<ProjectResource> target,
+    public TopologyBuilder AddDependency<TSource, TTarget>(
+        TSource source,
+        TTarget target,
         string? healthEntryKey = null,
-        TopologyDependencyRequirement requirement =
-            TopologyDependencyRequirement.Required) {
+        TopologyDependencyRequirement requirement = TopologyDependencyRequirement.Required)
+        where TSource : IResourceWithEndpoints
+        where TTarget : IResourceWithEndpoints {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(target);
 
@@ -257,8 +258,8 @@ internal sealed class TopologyBuilder {
             ArgumentException.ThrowIfNullOrWhiteSpace(healthEntryKey);
         }
 
-        string sourceNodeId = source.Resource.Name;
-        string targetNodeId = target.Resource.Name;
+        string sourceNodeId = source.Name;
+        string targetNodeId = target.Name;
 
         EnsureServiceIsRegistered(
             sourceNodeId,
@@ -313,7 +314,7 @@ internal sealed class TopologyBuilder {
     /// registered.
     /// </exception>
     public TopologyBuilder AddDependency(
-        IResourceBuilder<ProjectResource> source,
+        IResourceWithEndpoints source,
         string targetNodeId,
         string? healthEntryKey = null,
         TopologyDependencyRequirement requirement =
@@ -325,7 +326,7 @@ internal sealed class TopologyBuilder {
             ArgumentException.ThrowIfNullOrWhiteSpace(healthEntryKey);
         }
 
-        string sourceNodeId = source.Resource.Name;
+        string sourceNodeId = source.Name;
 
         EnsureServiceIsRegistered(
             sourceNodeId,
@@ -376,7 +377,7 @@ internal sealed class TopologyBuilder {
     public TopologyBuilder AddGroup(
         string id,
         string displayName,
-        params IResourceBuilder<ProjectResource>[] members) {
+        params IResourceWithEndpoints[] members) {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentNullException.ThrowIfNull(members);
@@ -391,7 +392,7 @@ internal sealed class TopologyBuilder {
             .Select(member => {
                 ArgumentNullException.ThrowIfNull(member);
 
-                string nodeId = member.Resource.Name;
+                string nodeId = member.Name;
 
                 EnsureServiceIsRegistered(
                     nodeId,
@@ -489,13 +490,13 @@ internal sealed class TopologyBuilder {
     /// <exception cref="InvalidOperationException">
     /// The node is not backed by a registered Aspire project resource.
     /// </exception>
-    internal IResourceBuilder<ProjectResource> GetProjectResource(
+    internal IResourceWithEndpoints GetProjectResource(
         string nodeId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
 
         if (!projectResources.TryGetValue(
                 nodeId,
-                out IResourceBuilder<ProjectResource>? resource)) {
+                out IResourceWithEndpoints? resource)) {
             throw new InvalidOperationException(
                 $"Topology node '{nodeId}' does not represent a registered " +
                 "Aspire project resource.");
@@ -515,7 +516,7 @@ internal sealed class TopologyBuilder {
     /// The associated Aspire project resource, or <see langword="null"/> when
     /// the node is not backed by an Aspire project resource.
     /// </returns>
-    internal IResourceBuilder<ProjectResource>? TryGetProjectResource(
+    internal IResourceWithEndpoints? TryGetProjectResource(
         string nodeId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
 

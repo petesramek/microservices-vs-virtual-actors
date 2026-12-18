@@ -2,6 +2,7 @@ namespace Hosting.AppHost;
 
 using global::Observability.Health;
 using global::Observability.Health.Abstraction;
+using Aspire.Hosting.Dotnet;
 using Hosting.AppHost.Internal.Extensions;
 using Hosting.AppHost.Internal.Observability.Topology;
 using System.Diagnostics.CodeAnalysis;
@@ -58,8 +59,10 @@ internal static class Program {
     /// <returns>The registered microservice resources.</returns>
     private static Microservices AddMicroservices(
         IDistributedApplicationBuilder builder) {
-        IResourceBuilder<ProjectResource> inventoryApi = builder
-            .AddProject<Projects.Inventory_Api>(ResourceNames.InventoryApi)
+        IResourceBuilder<DotnetProjectResource> inventoryApi = builder
+            .AddDotnetProject(
+                ProjectResources.InventoryApi.Name,
+                ProjectResources.InventoryApi.Path)
             .WithUrlForEndpoint(
                 Endpoints.HttpProtocol,
                 static url => url.DisplayText = "Inventory API")
@@ -68,8 +71,10 @@ internal static class Program {
                 endpointName: Endpoints.HttpProtocol)
             .WithObservabilityConfiguration(builder.Configuration);
 
-        IResourceBuilder<ProjectResource> paymentsApi = builder
-            .AddProject<Projects.Payments_Api>(ResourceNames.PaymentsApi)
+        IResourceBuilder<DotnetProjectResource> paymentsApi = builder
+            .AddDotnetProject(
+                ProjectResources.PaymentsApi.Name,
+                ProjectResources.PaymentsApi.Path)
             .WithUrlForEndpoint(
                 Endpoints.HttpProtocol,
                 static url => url.DisplayText = "Payments API")
@@ -78,8 +83,10 @@ internal static class Program {
                 endpointName: Endpoints.HttpProtocol)
             .WithObservabilityConfiguration(builder.Configuration);
 
-        IResourceBuilder<ProjectResource> ordersApi = builder
-            .AddProject<Projects.Orders_Api>(ResourceNames.OrdersApi)
+        IResourceBuilder<DotnetProjectResource> ordersApi = builder
+            .AddDotnetProject(
+                ProjectResources.OrdersApi.Name,
+                ProjectResources.OrdersApi.Path)
             .WithUrlForEndpoint(
                 Endpoints.HttpProtocol,
                 static url => url.DisplayText = "Orders API")
@@ -113,8 +120,10 @@ internal static class Program {
     /// <returns>The registered virtual-actor resources.</returns>
     private static VirtualActorServices AddVirtualActorServices(
         IDistributedApplicationBuilder builder) {
-        IResourceBuilder<ProjectResource> orderingSilo = builder
-            .AddProject<Projects.Ordering_Silo>(ResourceNames.OrderingSilo)
+        IResourceBuilder<DotnetProjectResource> orderingSilo = builder
+            .AddDotnetProject(
+                ProjectResources.OrderingSilo.Name,
+                ProjectResources.OrderingSilo.Path)
             .WithUrlForEndpoint(
                 Endpoints.HttpProtocol,
                 static url => {
@@ -126,8 +135,10 @@ internal static class Program {
                 endpointName: Endpoints.HttpProtocol)
             .WithObservabilityConfiguration(builder.Configuration);
 
-        IResourceBuilder<ProjectResource> orderingApi = builder
-            .AddProject<Projects.Ordering_Api>(ResourceNames.OrderingApi)
+        IResourceBuilder<DotnetProjectResource> orderingApi = builder
+            .AddDotnetProject(
+                ProjectResources.OrderingApi.Name,
+                ProjectResources.OrderingApi.Path)
             .WithUrlForEndpoint(
                 Endpoints.HttpProtocol,
                 static url => url.DisplayText = "Ordering API")
@@ -159,10 +170,12 @@ internal static class Program {
     /// <returns>The registered Workbench resources.</returns>
     private static WorkbenchServices AddWorkbenchServices(
         IDistributedApplicationBuilder builder,
-        IResourceBuilder<ProjectResource> ordersApi,
-        IResourceBuilder<ProjectResource> orderingApi) {
-        IResourceBuilder<ProjectResource> workbenchGateway = builder
-            .AddProject<Projects.Workbench_Gateway>(ResourceNames.WorkbenchGateway)
+        IResourceBuilder<DotnetProjectResource> ordersApi,
+        IResourceBuilder<DotnetProjectResource> orderingApi) {
+        IResourceBuilder<DotnetProjectResource> workbenchGateway = builder
+            .AddDotnetProject(
+                ProjectResources.WorkbenchGateway.Name,
+                ProjectResources.WorkbenchGateway.Path)
             .WithUrlForEndpoint(
                 Endpoints.HttpProtocol,
                 static url => url.DisplayText = "Workbench Gateway")
@@ -178,8 +191,10 @@ internal static class Program {
                 orderingApi.GetEndpoint(Endpoints.HttpProtocol))
             .WithObservabilityConfiguration(builder.Configuration);
 
-        IResourceBuilder<ProjectResource> workbenchUi = builder
-            .AddProject<Projects.Workbench_Ui>(ResourceNames.WorkbenchUi)
+        IResourceBuilder<DotnetProjectResource> workbenchUi = builder
+            .AddDotnetProject(
+                ProjectResources.WorkbenchUi.Name,
+                ProjectResources.WorkbenchUi.Path)
             .WithUrlForEndpoint(
                 Endpoints.HttpProtocol,
                 static url => url.DisplayText = "Workbench UI")
@@ -223,7 +238,7 @@ internal static class Program {
         IHealthStatusEvaluator healthStatusEvaluator) {
         builder.AddTopology(
             healthStatusEvaluator,
-            workbench.Ui,
+            workbench.Ui.Resource,
             topology => {
                 AddTopologyNodes(
                     topology,
@@ -265,45 +280,45 @@ internal static class Program {
         VirtualActorServices virtualActors) {
         topology
             .AddService(
-                workbench.Ui,
+                workbench.Ui.Resource,
                 "Workbench UI")
             .AddService(
-                workbench.Gateway,
+                workbench.Gateway.Resource,
                 "Workbench API")
             .AddService(
-                microservices.OrdersApi,
+                microservices.OrdersApi.Resource,
                 "Orders API")
             .AddService(
-                microservices.InventoryApi,
+                microservices.InventoryApi.Resource,
                 "Inventory API")
             .AddService(
-                microservices.PaymentsApi,
+                microservices.PaymentsApi.Resource,
                 "Payments API")
             .AddService(
-                virtualActors.OrderingApi,
+                virtualActors.OrderingApi.Resource,
                 "Ordering API")
             .AddService(
-                virtualActors.OrderingSilo,
+                virtualActors.OrderingSilo.Resource,
                 "Ordering Silo")
             .AddStorage(
                 TopologyNodeIds.OrdersDatabase,
                 "Orders Database",
-                microservices.OrdersApi,
+                microservices.OrdersApi.Resource,
                 TopologyNodeIds.OrdersDatabase)
             .AddStorage(
                 TopologyNodeIds.InventoryDatabase,
                 "Inventory Database",
-                microservices.InventoryApi,
+                microservices.InventoryApi.Resource,
                 TopologyNodeIds.InventoryDatabase)
             .AddStorage(
                 TopologyNodeIds.PaymentsDatabase,
                 "Payments Database",
-                microservices.PaymentsApi,
+                microservices.PaymentsApi.Resource,
                 TopologyNodeIds.PaymentsDatabase)
             .AddStorage(
                 TopologyNodeIds.OrderingDatabase,
                 "Ordering Database",
-                virtualActors.OrderingSilo,
+                virtualActors.OrderingSilo.Resource,
                 TopologyNodeIds.OrderingDatabase);
     }
 
@@ -328,37 +343,37 @@ internal static class Program {
         VirtualActorServices virtualActors) {
         topology
             .AddDependency(
-                workbench.Ui,
-                workbench.Gateway)
+                workbench.Ui.Resource,
+                workbench.Gateway.Resource)
             .AddDependency(
-                workbench.Gateway,
-                microservices.OrdersApi)
+                workbench.Gateway.Resource,
+                microservices.OrdersApi.Resource)
             .AddDependency(
-                workbench.Gateway,
-                virtualActors.OrderingApi)
+                workbench.Gateway.Resource,
+                virtualActors.OrderingApi.Resource)
             .AddDependency(
-                microservices.OrdersApi,
-                microservices.InventoryApi)
+                microservices.OrdersApi.Resource,
+                microservices.InventoryApi.Resource)
             .AddDependency(
-                microservices.OrdersApi,
-                microservices.PaymentsApi)
+                microservices.OrdersApi.Resource,
+                microservices.PaymentsApi.Resource)
             .AddDependency(
-                virtualActors.OrderingApi,
-                virtualActors.OrderingSilo)
+                virtualActors.OrderingApi.Resource,
+                virtualActors.OrderingSilo.Resource)
             .AddDependency(
-                microservices.OrdersApi,
+                microservices.OrdersApi.Resource,
                 TopologyNodeIds.OrdersDatabase,
                 TopologyNodeIds.OrdersDatabase)
             .AddDependency(
-                microservices.InventoryApi,
+                microservices.InventoryApi.Resource,
                 TopologyNodeIds.InventoryDatabase,
                 TopologyNodeIds.InventoryDatabase)
             .AddDependency(
-                microservices.PaymentsApi,
+                microservices.PaymentsApi.Resource,
                 TopologyNodeIds.PaymentsDatabase,
                 TopologyNodeIds.PaymentsDatabase)
             .AddDependency(
-                virtualActors.OrderingSilo,
+                virtualActors.OrderingSilo.Resource,
                 TopologyNodeIds.OrderingDatabase,
                 TopologyNodeIds.OrderingDatabase);
     }
@@ -383,8 +398,8 @@ internal static class Program {
             .AddGroup(
                 TopologyGroupIds.Workbench,
                 "Workbench",
-                workbench.Ui,
-                workbench.Gateway)
+                workbench.Ui.Resource,
+                workbench.Gateway.Resource)
             .AddGroup(
                 TopologyGroupIds.Microservices,
                 "Microservices",
@@ -413,9 +428,9 @@ internal static class Program {
     /// <param name="InventoryApi">The inventory API.</param>
     /// <param name="PaymentsApi">The payments API.</param>
     private sealed record Microservices(
-        IResourceBuilder<ProjectResource> OrdersApi,
-        IResourceBuilder<ProjectResource> InventoryApi,
-        IResourceBuilder<ProjectResource> PaymentsApi);
+        IResourceBuilder<DotnetProjectResource> OrdersApi,
+        IResourceBuilder<DotnetProjectResource> InventoryApi,
+        IResourceBuilder<DotnetProjectResource> PaymentsApi);
 
     /// <summary>
     /// Groups the project resources that implement the virtual-actor workflow.
@@ -423,8 +438,8 @@ internal static class Program {
     /// <param name="OrderingApi">The API that communicates with Orleans.</param>
     /// <param name="OrderingSilo">The Orleans silo.</param>
     private sealed record VirtualActorServices(
-        IResourceBuilder<ProjectResource> OrderingApi,
-        IResourceBuilder<ProjectResource> OrderingSilo);
+        IResourceBuilder<DotnetProjectResource> OrderingApi,
+        IResourceBuilder<DotnetProjectResource> OrderingSilo);
 
     /// <summary>
     /// Groups the project resources that expose the Workbench experience.
@@ -432,33 +447,43 @@ internal static class Program {
     /// <param name="Ui">The Workbench user interface.</param>
     /// <param name="Gateway">The Workbench gateway.</param>
     private sealed record WorkbenchServices(
-        IResourceBuilder<ProjectResource> Ui,
-        IResourceBuilder<ProjectResource> Gateway);
+        IResourceBuilder<DotnetProjectResource> Ui,
+        IResourceBuilder<DotnetProjectResource> Gateway);
 
     /// <summary>
-    /// Contains stable names used to register Aspire project resources.
+    /// Contains the Aspire resource name and project path for each registered
+    /// .NET project.
     /// </summary>
-    private static class ResourceNames {
-        /// <summary>Identifies the inventory API resource.</summary>
-        public const string InventoryApi = "inventory-api";
+    private static class ProjectResources {
+        public static ProjectDefinition InventoryApi { get; } = new(
+            "inventory-api",
+            "../../Microservices/Inventory.Api/Inventory.Api.csproj");
 
-        /// <summary>Identifies the payments API resource.</summary>
-        public const string PaymentsApi = "payments-api";
+        public static ProjectDefinition PaymentsApi { get; } = new(
+            "payments-api",
+            "../../Microservices/Payments.Api/Payments.Api.csproj");
 
-        /// <summary>Identifies the orders API resource.</summary>
-        public const string OrdersApi = "orders-api";
+        public static ProjectDefinition OrdersApi { get; } = new(
+            "orders-api",
+            "../../Microservices/Orders.Api/Orders.Api.csproj");
 
-        /// <summary>Identifies the ordering silo resource.</summary>
-        public const string OrderingSilo = "ordering-silo";
+        public static ProjectDefinition OrderingSilo { get; } = new(
+            "ordering-silo",
+            "../../VirtualActors/Ordering.Silo/Ordering.Silo.csproj");
 
-        /// <summary>Identifies the ordering API resource.</summary>
-        public const string OrderingApi = "ordering-api";
+        public static ProjectDefinition OrderingApi { get; } = new(
+            "ordering-api",
+            "../../VirtualActors/Ordering.Api/Ordering.Api.csproj");
 
-        /// <summary>Identifies the Workbench gateway resource.</summary>
-        public const string WorkbenchGateway = "workbench-gateway";
+        public static ProjectDefinition WorkbenchGateway { get; } = new(
+            "workbench-gateway",
+            "../../Workbench/Workbench.Gateway/Workbench.Gateway.csproj");
 
-        /// <summary>Identifies the Workbench UI resource.</summary>
-        public const string WorkbenchUi = "workbench-ui";
+        public static ProjectDefinition WorkbenchUi { get; } = new(
+            "workbench-ui",
+            "../../Workbench/Workbench.Ui/Workbench.Ui.csproj");
+
+        public sealed record ProjectDefinition(string Name, string Path);
     }
 
     /// <summary>
