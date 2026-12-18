@@ -1,6 +1,5 @@
 namespace Payments.Api.Internal.Extensions;
 
-using Hosting.ServiceDefaults.Observability;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
