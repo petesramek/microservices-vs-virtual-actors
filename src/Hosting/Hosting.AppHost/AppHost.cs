@@ -1,7 +1,5 @@
 namespace Hosting.AppHost;
 
-using global::Observability.Health;
-using global::Observability.Health.Abstraction;
 using Aspire.Hosting.Dotnet;
 using Hosting.AppHost.Internal.Extensions;
 using Hosting.AppHost.Internal.Observability.Topology;
@@ -30,8 +28,6 @@ internal static class Program {
     private static void Main(string[] args) {
         IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
-        HealthStatusEvaluator healthStatusEvaluator = new();
-
         Microservices microservices = AddMicroservices(builder);
         VirtualActorServices virtualActors = AddVirtualActorServices(builder);
         WorkbenchServices workbench = AddWorkbenchServices(
@@ -43,8 +39,7 @@ internal static class Program {
             builder,
             workbench,
             microservices,
-            virtualActors,
-            healthStatusEvaluator);
+            virtualActors);
 
         builder.Build().Run();
     }
@@ -226,7 +221,6 @@ internal static class Program {
     /// <param name="virtualActors">
     /// The registered virtual-actor resources.
     /// </param>
-    /// <param name="healthStatusEvaluator"></param>
     /// <remarks>
     /// The Workbench UI receives the serialized topology and service endpoint
     /// configuration.
@@ -235,10 +229,8 @@ internal static class Program {
         IDistributedApplicationBuilder builder,
         WorkbenchServices workbench,
         Microservices microservices,
-        VirtualActorServices virtualActors,
-        IHealthStatusEvaluator healthStatusEvaluator) {
+        VirtualActorServices virtualActors) {
         builder.AddTopology(
-            healthStatusEvaluator,
             workbench.Ui.Resource,
             topology => {
                 AddTopologyNodes(

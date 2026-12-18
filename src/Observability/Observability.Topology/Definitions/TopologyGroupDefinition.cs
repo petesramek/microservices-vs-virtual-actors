@@ -3,12 +3,14 @@ namespace Observability.Topology.Definitions;
 using System.Collections.ObjectModel;
 
 /// <summary>
-/// Defines a visual group whose health is aggregated from its member nodes.
+/// Defines a visual group whose member health can be aggregated by observability
+/// consumers.
 /// </summary>
 /// <remarks>
-/// Group membership affects presentation and aggregate health only; it does not
-/// define dependency direction. The supplied node identifiers are copied in
-/// their original order so the definition remains stable after construction.
+/// Group membership affects presentation and consumer-side aggregate health; it
+/// does not define dependency direction or Aspire resource health. The supplied
+/// node identifiers are copied in their original order so the definition remains
+/// stable after construction.
 /// Graph invariants are enforced by the topology validator.
 /// </remarks>
 public sealed record TopologyGroupDefinition {

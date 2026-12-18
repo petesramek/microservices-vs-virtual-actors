@@ -2,7 +2,6 @@ namespace Hosting.AppHost.Internal.Observability.Topology;
 
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using global::Observability.Health.Abstraction;
 using global::Observability.Topology.Definitions;
 using global::Observability.Topology.Validation;
 using Hosting.AppHost.Internal.Resources;
@@ -44,9 +43,6 @@ internal static class TopologyResourceExtensions {
     /// <param name="builder">
     /// The distributed application builder.
     /// </param>
-    /// <param name="healthStatusEvaluator">
-    /// The evaluator used by the generated Aspire health groups.
-    /// </param>
     /// <param name="topologyProvider">
     /// The project resource that receives the serialized topology and
     /// service endpoint configuration.
@@ -58,16 +54,16 @@ internal static class TopologyResourceExtensions {
     /// A validated snapshot of the configured neutral topology definition.
     /// </returns>
     /// <remarks>
-    /// The completed topology is validated before any Aspire health groups or
-    /// environment variables are registered. Visual groups are registered as
-    /// Aspire health groups when they contain at least one project-backed
-    /// member. The serialized definition and each service's <c>http</c> health
-    /// and liveness endpoint references are added to
+    /// The completed topology is validated before any Aspire visual groups or
+    /// environment variables are registered. Visual groups are registered in
+    /// Aspire when they contain at least one project-backed member. The same
+    /// neutral definition is serialized for Workbench UI, and each service's
+    /// <c>http</c> health and liveness endpoint references are added to
     /// <paramref name="topologyProvider"/> as environment variables.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="builder"/>, <paramref name="healthStatusEvaluator"/>,
-    /// <paramref name="topologyProvider"/>, or <paramref name="configure"/> is
+    /// <paramref name="builder"/>, <paramref name="topologyProvider"/>, or
+    /// <paramref name="configure"/> is
     /// <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
@@ -76,12 +72,10 @@ internal static class TopologyResourceExtensions {
     /// </exception>
     public static TopologyDefinition AddTopology<TResource>(
         this IDistributedApplicationBuilder builder,
-        IHealthStatusEvaluator healthStatusEvaluator,
         TResource topologyProvider,
         Action<TopologyBuilder> configure)
         where TResource : IResourceWithEndpoints, IResourceWithEnvironment {
         ArgumentNullException.ThrowIfNull(builder);
-        ArgumentNullException.ThrowIfNull(healthStatusEvaluator);
         ArgumentNullException.ThrowIfNull(topologyProvider);
         ArgumentNullException.ThrowIfNull(configure);
 
@@ -93,11 +87,10 @@ internal static class TopologyResourceExtensions {
         TopologyDefinition definition = topology.Definition;
         EnsureValid(definition);
 
-        AddAspireHealthGroups(
+        AddAspireVisualGroups(
             builder,
             topology,
-            definition.Groups,
-            healthStatusEvaluator);
+            definition.Groups);
 
         topologyProviderBuilder.WithEnvironment(
             TopologyConfigurationName,
@@ -139,28 +132,24 @@ internal static class TopologyResourceExtensions {
     }
 
     /// <summary>
-    /// Registers topology groups as Aspire health groups.
+    /// Registers topology groups as visual-only Aspire parent resources.
     /// </summary>
     /// <param name="builder">
-    /// The distributed application builder that receives the health groups.
+    /// The distributed application builder that receives the visual groups.
     /// </param>
     /// <param name="topology">
     /// The topology used to resolve project-backed group members.
     /// </param>
     /// <param name="groups">The visual groups to register.</param>
-    /// <param name="healthStatusEvaluator">
-    /// The evaluator used by the generated health groups.
-    /// </param>
     /// <remarks>
     /// Non-project members are ignored. Groups without any project-backed
     /// members are not registered, and duplicate project resources are added
-    /// only once per health group.
+    /// only once per visual group.
     /// </remarks>
-    private static void AddAspireHealthGroups(
+    private static void AddAspireVisualGroups(
         IDistributedApplicationBuilder builder,
         TopologyBuilder topology,
-        IReadOnlyCollection<TopologyGroupDefinition> groups,
-        IHealthStatusEvaluator healthStatusEvaluator) {
+        IReadOnlyCollection<TopologyGroupDefinition> groups) {
         foreach (TopologyGroupDefinition group in groups) {
             IResourceWithEndpoints[] resources = group.NodeIds
                 .Select(topology.TryGetProjectResource)
@@ -177,8 +166,7 @@ internal static class TopologyResourceExtensions {
                 .Select(resource => builder.CreateResourceBuilder(resource))
                 .ToArray();
 
-            builder.AddHealthGroup(
-                healthStatusEvaluator,
+            builder.AddVisualGroup(
                 group.Id,
                 group.DisplayName,
                 resourceBuilders);

@@ -5,9 +5,14 @@ using Microsoft.Extensions.Options;
 using System.Text.Json;
 
 /// <summary>
-/// Provides the graph topology definition supplied through application
-/// configuration.
+/// Provides the framework-neutral topology contract supplied through
+/// application configuration.
 /// </summary>
+/// <remarks>
+/// The provider has no Aspire dependency. The AppHost translates its resource
+/// model into this shared contract, which the UI uses to build its own health
+/// and topology views.
+/// </remarks>
 internal sealed class TopologyDefinitionProvider {
     /// <summary>
     /// Initializes a new instance of the

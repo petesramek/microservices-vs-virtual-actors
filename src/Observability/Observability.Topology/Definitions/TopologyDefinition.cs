@@ -8,9 +8,10 @@ using System.Diagnostics.CodeAnalysis;
 /// </summary>
 /// <remarks>
 /// Node, edge, and group order is preserved for deterministic serialization and
-/// presentation. Group membership contributes to visual organization and
-/// aggregate health but does not imply dependency direction. Graph invariants
-/// are enforced by the topology validator rather than by this transport
+/// presentation. Group membership contributes to visual organization and may be
+/// used for consumer-side health aggregation, but does not imply dependency
+/// direction. Graph invariants are enforced by the topology validator rather
+/// than by this transport
 /// contract.
 /// </remarks>
 public sealed record TopologyDefinition {

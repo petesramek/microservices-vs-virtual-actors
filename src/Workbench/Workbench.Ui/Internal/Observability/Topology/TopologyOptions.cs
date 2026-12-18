@@ -10,7 +10,8 @@ internal sealed class TopologyOptions {
     public const string SectionName = "Observability";
 
     /// <summary>
-    /// Gets the serialized topology definition supplied by the AppHost.
+    /// Gets the serialized framework-neutral topology contract supplied by the
+    /// AppHost.
     /// </summary>
     public string? TopologyDefinition { get; init; }
 }
