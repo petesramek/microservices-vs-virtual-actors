@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "Hosting.AppHost/Hosting.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.2"
   }
 }
