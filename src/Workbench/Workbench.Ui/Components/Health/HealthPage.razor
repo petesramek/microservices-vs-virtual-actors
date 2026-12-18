@@ -38,25 +38,25 @@
 
     <section class="system-health"
              aria-labelledby="health-page-title">
-        @if (!string.IsNullOrWhiteSpace(healthState?.PollingError)
-            || ProbeFailures.Count > 0
-            || UnknownDependencyCount > 0) {
+        <div class="health-notice-transition @(HasHealthNotice ? "is-visible" : string.Empty)"
+             aria-hidden="@(!HasHealthNotice)"
+             inert="@(!HasHealthNotice)">
             <section class="health-notice health-notice--warning"
-                     role="@HealthNoticeRole"
+                     role="@(HasHealthNotice ? HealthNoticeRole : null)"
                      aria-label="Health observations needing attention">
                 <span class="health-notice-icon" aria-hidden="true">!</span>
                 <div class="health-notice-content">
-                    @if (!string.IsNullOrWhiteSpace(healthState?.PollingError)) {
+                    @if (!string.IsNullOrWhiteSpace(displayedPollingError)) {
                         <strong>Couldn’t collect the latest health data.</strong>
                         <p>The server will retry automatically.</p>
-                    } else if (ProbeFailures.Count > 0) {
+                    } else if (displayedProbeFailures.Count > 0) {
                         <strong>Health checks need attention</strong>
                         <p>Probe failures below mean current service health may be incomplete.</p>
-                    } else if (UnknownDependencyCount > 0) {
+                    } else if (displayedUnknownDependencies.Count > 0) {
                         <strong>Some dependency health is unavailable</strong>
                     }
 
-                    @foreach (IGrouping<string, HealthProbeFailure> failures in ProbeFailureGroups) {
+                    @foreach (IGrouping<string, HealthProbeFailure> failures in DisplayedProbeFailureGroups) {
                         <div class="health-notice-detail">
                             <strong>@GetNodeDisplayName(failures.Key)</strong>
                             <ul>
@@ -69,20 +69,20 @@
                         </div>
                     }
 
-                    @if (UnknownDependencyCount > 0) {
+                    @if (displayedUnknownDependencies.Count > 0) {
                         <div class="health-notice-detail">
-                            <strong>@FormatUnknownDependencyCount(UnknownDependencyCount)</strong>
+                            <strong>@FormatUnknownDependencyCount(displayedUnknownDependencies.Count)</strong>
                             <ul>
-                                @foreach (TopologyEdgeSnapshot edge in UnknownDependencies) {
+                                @foreach (TopologyEdgeSnapshot edge in displayedUnknownDependencies) {
                                     <li>@GetNodeDisplayName(edge.SourceNodeId) → @GetNodeDisplayName(edge.TargetNodeId)</li>
                                 }
                             </ul>
                         </div>
                     }
 
-                    @if ((!string.IsNullOrWhiteSpace(healthState?.PollingError)
-                            || ProbeFailures.Count > 0)
-                        && healthState?.LastSuccessfulPollUtc is DateTimeOffset lastSuccessfulPollUtc) {
+                    @if ((!string.IsNullOrWhiteSpace(displayedPollingError)
+                            || displayedProbeFailures.Count > 0)
+                        && displayedLastSuccessfulPollUtc is DateTimeOffset lastSuccessfulPollUtc) {
                         <span class="health-notice-footnote"
                               title="Last fully successful check: @FormatFullTimestamp(lastSuccessfulPollUtc)">
                             Last fully successful check @FormatElapsedTime(lastSuccessfulPollUtc).
@@ -90,7 +90,7 @@
                     }
                 </div>
             </section>
-        }
+        </div>
 
         @if (snapshot is null) {
             if (healthState?.PollingError is null) {
@@ -144,6 +144,24 @@
     /// </summary>
     private bool isDisposed;
 
+    private string? displayedPollingError;
+
+    private IReadOnlyList<HealthProbeFailure> displayedProbeFailures =
+        Array.Empty<HealthProbeFailure>();
+
+    private IReadOnlyList<TopologyEdgeSnapshot> displayedUnknownDependencies =
+        Array.Empty<TopologyEdgeSnapshot>();
+
+    private DateTimeOffset? displayedLastSuccessfulPollUtc;
+
+    /// <summary>
+    /// Gets whether the latest health state contains a warning to display.
+    /// </summary>
+    private bool HasHealthNotice =>
+        !string.IsNullOrWhiteSpace(healthState?.PollingError)
+        || ProbeFailures.Count > 0
+        || UnknownDependencyCount > 0;
+
     /// <summary>
     /// Gets the endpoint probe failures from the latest completed poll.
     /// </summary>
@@ -166,10 +184,10 @@
                 : "status";
 
     /// <summary>
-    /// Gets probe failures grouped by affected service.
+    /// Gets the probe failures currently shown in the notice.
     /// </summary>
-    private IEnumerable<IGrouping<string, HealthProbeFailure>> ProbeFailureGroups =>
-        ProbeFailures.GroupBy(
+    private IEnumerable<IGrouping<string, HealthProbeFailure>> DisplayedProbeFailureGroups =>
+        displayedProbeFailures.GroupBy(
             static failure => failure.NodeId,
             StringComparer.Ordinal);
 
@@ -352,6 +370,13 @@
 
         if (snapshot is not null) {
             BuildSnapshotIndexes(snapshot);
+        }
+
+        if (HasHealthNotice) {
+            displayedPollingError = latestState.PollingError;
+            displayedProbeFailures = ProbeFailures.ToArray();
+            displayedUnknownDependencies = UnknownDependencies.ToArray();
+            displayedLastSuccessfulPollUtc = latestState.LastSuccessfulPollUtc;
         }
     }
 
