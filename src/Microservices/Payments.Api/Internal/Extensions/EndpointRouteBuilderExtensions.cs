@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Hosting.ServiceDefaults.Extensions;
 using Payments.Api.Internal.Infrastructure;
 using Payments.Api.Internal.Observability.Logging;
 using Payments.Api.Models;
@@ -19,11 +20,6 @@ internal static class EndpointRouteBuilderExtensions {
     /// Identifies the logger category used by payment authorization endpoints.
     /// </summary>
     private const string AuthorizationLoggerCategory = "Payments.Authorize";
-
-    /// <summary>
-    /// Identifies the reason returned when simulated payment authorization fails.
-    /// </summary>
-    private const string PaymentFailureReason = "PaymentFailed";
 
     /// <summary>
     /// Maps the Payments API root and authorization endpoints.
@@ -90,16 +86,16 @@ internal static class EndpointRouteBuilderExtensions {
             request.OrderId,
             request.CustomerId);
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
+            "Payments.AuthorizePayment.Canceled",
+            "Payments.AuthorizePayment.Failed",
             () => AuthorizeCoreAsync(request, db, logger, cancellationToken),
             exception => logger.PaymentAuthorizationFailed(
                 exception,
                 request.PaymentId,
                 request.OrderId,
-                request.CustomerId),
-            "Payments.AuthorizePayment.Canceled",
-            "Payments.AuthorizePayment.Failed").ConfigureAwait(false);
+                request.CustomerId)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -125,7 +121,9 @@ internal static class EndpointRouteBuilderExtensions {
         }
 
         bool authorized = !request.SimulateFailure;
-        string? reason = authorized ? null : PaymentFailureReason;
+        string? reason = authorized
+            ? null
+            : PaymentAuthorizationReasons.PaymentFailed;
 
         PaymentAttempt attempt = CreatePaymentAttempt(request, authorized, reason);
         db.PaymentAttempts.Add(attempt);
@@ -171,26 +169,4 @@ internal static class EndpointRouteBuilderExtensions {
         return Results.Ok(new AuthorizePaymentResponse(authorized, reason));
     }
 
-    /// <summary>
-    /// Centralizes endpoint exception handling and instrumentation.
-    /// </summary>
-    private static async Task<IResult> ExecuteAsync(
-        Activity? activity,
-        Func<Task<IResult>> operation,
-        Action<Exception> logFailure,
-        string canceledEventName,
-        string failedEventName) {
-        try {
-            return await operation().ConfigureAwait(false);
-        } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent(canceledEventName));
-            throw;
-        } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent(failedEventName));
-            logFailure(exception);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
-    }
 }

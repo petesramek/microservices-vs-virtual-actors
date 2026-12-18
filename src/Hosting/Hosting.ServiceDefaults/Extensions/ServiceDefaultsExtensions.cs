@@ -279,12 +279,12 @@ public static class ServiceDefaultsExtensions {
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapHealthChecks(
-            HealthDefaults.ReadinessEndpointPath,
+            EndpointDefaults.ReadinessPath,
             new FrameworkHealthCheckOptions {
                 ResponseWriter = WriteHealthReportAsync,
             });
         app.MapHealthChecks(
-            HealthDefaults.LivenessEndpointPath,
+            EndpointDefaults.LivenessPath,
             new FrameworkHealthCheckOptions {
                 Predicate = registration =>
                     registration.Tags.Contains(HealthDefaults.LivenessTag),
@@ -452,8 +452,8 @@ public static class ServiceDefaultsExtensions {
     /// liveness endpoint path; otherwise <see langword="false"/>.
     /// </returns>
     private static bool IsHealthRequest(PathString requestPath) {
-        return requestPath.StartsWithSegments(HealthDefaults.ReadinessEndpointPath, StringComparison.OrdinalIgnoreCase)
-            || requestPath.StartsWithSegments(HealthDefaults.LivenessEndpointPath, StringComparison.OrdinalIgnoreCase);
+        return requestPath.StartsWithSegments(EndpointDefaults.ReadinessPath, StringComparison.OrdinalIgnoreCase)
+            || requestPath.StartsWithSegments(EndpointDefaults.LivenessPath, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

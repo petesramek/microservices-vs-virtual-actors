@@ -5,6 +5,7 @@ using global::Observability.Health.Abstraction;
 using Aspire.Hosting.Dotnet;
 using Hosting.AppHost.Internal.Extensions;
 using Hosting.AppHost.Internal.Observability.Topology;
+using Hosting.ServiceDefaults.Extensions;
 using System.Diagnostics.CodeAnalysis;
 
 /// <summary>
@@ -491,10 +492,10 @@ internal static class Program {
     /// </summary>
     private static class Endpoints {
         /// <summary>Identifies the HTTP endpoint exposed by each project.</summary>
-        public const string HttpProtocol = "http";
+        public const string HttpProtocol = EndpointDefaults.HttpEndpointName;
 
         /// <summary>Identifies the readiness health-check path.</summary>
-        public const string HealthPath = "/health";
+        public const string HealthPath = EndpointDefaults.ReadinessPath;
 
         /// <summary>Identifies the Orleans dashboard path.</summary>
         public const string OrleansDashboardPath = "/dashboard";

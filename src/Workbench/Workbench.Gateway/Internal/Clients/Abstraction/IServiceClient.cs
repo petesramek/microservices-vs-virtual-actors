@@ -5,6 +5,14 @@ using Workbench.Contracts.Orders;
 using Workbench.Contracts.Scenarios;
 
 /// <summary>
+/// Identifies the architecture implemented by a scenario service client.
+/// </summary>
+public enum ServiceArchitecture {
+    Microservices,
+    VirtualActors,
+}
+
+/// <summary>
 /// Defines the service operations required to run workbench scenarios.
 /// </summary>
 public interface IServiceClient {
@@ -12,6 +20,11 @@ public interface IServiceClient {
     /// Gets the service name used in scenario results.
     /// </summary>
     string Name { get; }
+
+    /// <summary>
+    /// Gets the architecture represented by this client.
+    /// </summary>
+    ServiceArchitecture Architecture { get; }
 
     /// <summary>
     /// Resets the inventory for the specified product.

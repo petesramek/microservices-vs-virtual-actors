@@ -4,6 +4,7 @@ using Ordering.Grains.Contracts;
 using Ordering.Grains.Grains.Abstraction;
 using Ordering.Grains.State;
 using Orleans;
+using Workbench.Contracts.Payments;
 using Orleans.Runtime;
 
 /// <summary>
@@ -63,7 +64,7 @@ public sealed class PaymentAccountGrain : Grain, IPaymentAccountGrain {
         PaymentAuthorizationResult result = simulateFailure
             ? new PaymentAuthorizationResult(
                 Authorized: false,
-                "PaymentFailed")
+                PaymentAuthorizationReasons.PaymentFailed)
             : new PaymentAuthorizationResult(
                 Authorized: true,
                 Reason: null);

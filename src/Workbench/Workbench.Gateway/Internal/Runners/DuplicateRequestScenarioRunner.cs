@@ -27,19 +27,12 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
         };
 
     /// <summary>
-    /// Records workflow execution metrics.
-    /// </summary>
-    private readonly ScenarioMetrics _metrics;
-
-    /// <summary>
     /// Initializes a new instance of the
     /// <see cref="DuplicateRequestScenarioRunner"/> class.
     /// </summary>
     /// <param name="metrics">The scenario metrics recorder.</param>
     public DuplicateRequestScenarioRunner(ScenarioMetrics metrics)
-        : base(metrics) {
-        _metrics = metrics ?? throw new ArgumentNullException(nameof(metrics));
-    }
+        : base(metrics) { }
 
     /// <inheritdoc />
     public override IReadOnlySet<ScenarioKind> SupportedScenarios => Scenarios;
@@ -85,7 +78,7 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
             inventory.AvailableQuantity,
             elapsedMilliseconds,
             CreateTimeline(
-                serviceClient.Name,
+                serviceClient.Architecture,
                 request,
                 outcome,
                 inventory.AvailableQuantity),
@@ -137,11 +130,11 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
     /// Creates the architecture-specific duplicate-request timeline.
     /// </summary>
     private static IReadOnlyList<ScenarioEvent> CreateTimeline(
-        string serviceName,
+        ServiceArchitecture architecture,
         RunScenarioRequest request,
         DuplicateRequestOutcome outcome,
         int remainingInventory) {
-        if (IsVirtualActors(serviceName)) {
+        if (architecture == ServiceArchitecture.VirtualActors) {
             return [
                 new ScenarioEvent(
                     "Ordering.Api",
@@ -178,15 +171,6 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
                 "Orders.Api",
                 $"Rejected submissions: {outcome.UniqueRejectedOrders}. Remaining inventory is {remainingInventory}."),
         ];
-    }
-
-    /// <summary>
-    /// Determines whether a service name identifies the virtual actor path.
-    /// </summary>
-    private static bool IsVirtualActors(string serviceName) {
-        return serviceName.Equals(
-            "Virtual Actors",
-            StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

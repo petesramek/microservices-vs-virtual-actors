@@ -1,5 +1,6 @@
 namespace Orders.Api.Internal.Extensions;
 
+using Hosting.ServiceDefaults.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Orders.Api.Internal.Clients.Abstraction;
 using Orders.Api.Internal.Infrastructure;
@@ -62,7 +63,7 @@ internal static class EndpointRouteBuilderExtensions {
         ILogger logger = loggerFactory.CreateLogger("Orders.ResetInventory");
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Orders.ResetInventory.Canceled",
             "Orders.ResetInventory.Failed",
@@ -106,7 +107,7 @@ internal static class EndpointRouteBuilderExtensions {
         Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.GetInventory");
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Orders.GetInventory.Canceled",
             "Orders.GetInventory.Failed",
@@ -151,7 +152,7 @@ internal static class EndpointRouteBuilderExtensions {
             request.ProductId,
             request.Quantity);
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Orders.PlaceOrder.Canceled",
             "Orders.PlaceOrder.Failed",
@@ -185,7 +186,7 @@ internal static class EndpointRouteBuilderExtensions {
         Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.GetOrder");
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Orders.GetOrder.Canceled",
             "Orders.GetOrder.Failed",
@@ -314,26 +315,6 @@ internal static class EndpointRouteBuilderExtensions {
 
         logger.OrderCompletedWithStatus(order.OrderId, order.Status);
         return Results.Ok(ToResponse(order));
-    }
-
-    private static async Task<IResult> ExecuteAsync(
-        Activity? activity,
-        string canceledEventName,
-        string failedEventName,
-        Func<Task<IResult>> operation,
-        Action<Exception> logFailure) {
-        try {
-            return await operation().ConfigureAwait(false);
-        } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent(canceledEventName));
-            throw;
-        } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent(failedEventName));
-            logFailure(exception);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
     }
 
     /// <summary>

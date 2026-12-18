@@ -29,19 +29,12 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
         };
 
     /// <summary>
-    /// Records workflow execution metrics.
-    /// </summary>
-    private readonly ScenarioMetrics _metrics;
-
-    /// <summary>
     /// Initializes a new instance of the
     /// <see cref="SingleOrderScenarioRunner"/> class.
     /// </summary>
     /// <param name="metrics">The scenario metrics recorder.</param>
     public SingleOrderScenarioRunner(ScenarioMetrics metrics)
-        : base(metrics) {
-        _metrics = metrics ?? throw new ArgumentNullException(nameof(metrics));
-    }
+        : base(metrics) { }
 
     /// <inheritdoc />
     public override IReadOnlySet<ScenarioKind> SupportedScenarios { get; } = Scenarios;
@@ -97,7 +90,7 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
             elapsedMilliseconds,
             isPaymentFailure ?
                 CreatePaymentTimeoutTimeline(
-                    serviceClient.Name,
+                    serviceClient.Architecture,
                     request,
                     inventory)
                 : serviceClient.CreateTimeline(request, order, inventory),
@@ -109,10 +102,10 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
     /// Creates the explanatory payment-timeout timeline.
     /// </summary>
     private static IReadOnlyList<ScenarioEvent> CreatePaymentTimeoutTimeline(
-        string serviceName,
+        ServiceArchitecture architecture,
         RunScenarioRequest request,
         InventoryResponse inventory) {
-        if (IsVirtualActors(serviceName)) {
+        if (architecture == ServiceArchitecture.VirtualActors) {
             return [
                 new ScenarioEvent("Ordering.Api", "Received order request."),
                 new ScenarioEvent("OrderGrain", "Started order workflow."),
@@ -158,12 +151,4 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
         ];
     }
 
-    /// <summary>
-    /// Determines whether a service name identifies the virtual actor path.
-    /// </summary>
-    private static bool IsVirtualActors(string serviceName) {
-        return serviceName.Equals(
-            "Virtual Actors",
-            StringComparison.OrdinalIgnoreCase);
-    }
 }

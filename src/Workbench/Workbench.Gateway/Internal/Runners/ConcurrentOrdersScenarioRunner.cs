@@ -27,23 +27,15 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
         };
 
     /// <summary>
-    /// Records workflow execution metrics.
-    /// </summary>
-    private readonly ScenarioMetrics _metrics;
-
-    /// <summary>
     /// Initializes a new instance of the
     /// <see cref="ConcurrentOrdersScenarioRunner"/> class.
     /// </summary>
     /// <param name="metrics">The scenario metrics recorder.</param>
     public ConcurrentOrdersScenarioRunner(ScenarioMetrics metrics)
-        : base(metrics) {
-        _metrics = metrics ?? throw new ArgumentNullException(nameof(metrics));
-    }
+        : base(metrics) { }
 
     /// <inheritdoc />
     public override IReadOnlySet<ScenarioKind> SupportedScenarios => Scenarios;
-
 
     /// <summary>
     /// Submits distinct order identities concurrently.
@@ -85,7 +77,7 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
             inventory.AvailableQuantity,
             elapsedMilliseconds,
             CreateTimeline(
-                serviceClient.Name,
+                serviceClient.Architecture,
                 request,
                 completed,
                 rejected,
@@ -95,14 +87,8 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
     }
 
     /// <summary>
-    /// Determines whether a service name identifies the virtual actor path.
+    /// Normalizes the request for concurrent order submissions.
     /// </summary>
-    private static bool IsVirtualActors(string serviceName) {
-        return serviceName.Equals(
-            "Virtual Actors",
-            StringComparison.OrdinalIgnoreCase);
-    }
-
     protected override RunScenarioRequest PrepareRequest(RunScenarioRequest request) {
         return request with {
             Quantity = Math.Max(1, request.Quantity),
@@ -115,14 +101,14 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
     /// Creates the architecture-specific concurrent-order timeline.
     /// </summary>
     private static IReadOnlyList<ScenarioEvent> CreateTimeline(
-        string serviceName,
+        ServiceArchitecture architecture,
         RunScenarioRequest request,
         int completed,
         int rejected,
         int remainingInventory) {
         int totalSubmissions = completed + rejected;
 
-        if (IsVirtualActors(serviceName)) {
+        if (architecture == ServiceArchitecture.VirtualActors) {
             return [
                 new ScenarioEvent(
                     "Ordering.Api",
@@ -135,10 +121,10 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
                     $"Reserved inventory for {completed} submissions."),
                 new ScenarioEvent(
                     "InventoryItemGrain",
-                    "Rejected {rejected} submissions after stock was exhausted."),
+                    $"Rejected {rejected} submissions after stock was exhausted."),
                 new ScenarioEvent(
                     "OrderGrain",
-                    "Completed {completed} submissions and rejected {rejected} submissions. Remaining inventory is {remainingInventory}."),
+                    $"Completed {completed} submissions and rejected {rejected} submissions. Remaining inventory is {remainingInventory}."),
             ];
         }
 

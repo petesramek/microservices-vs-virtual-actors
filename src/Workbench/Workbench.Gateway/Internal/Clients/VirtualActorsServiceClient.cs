@@ -12,6 +12,9 @@ using Workbench.Gateway.Internal.Clients.Abstraction;
 internal sealed class VirtualActorsServiceClient(HttpClient httpClient)
     : HttpServiceClient(httpClient, "Virtual Actors") {
     /// <inheritdoc />
+    public override ServiceArchitecture Architecture => ServiceArchitecture.VirtualActors;
+
+    /// <inheritdoc />
     public override IReadOnlyList<ScenarioEvent> CreateTimeline(
         RunScenarioRequest request,
         OrderResponse order,

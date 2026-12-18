@@ -6,6 +6,7 @@ using global::Observability.Health.Abstraction;
 using global::Observability.Topology.Definitions;
 using global::Observability.Topology.Validation;
 using Hosting.AppHost.Internal.Resources;
+using Hosting.ServiceDefaults.Extensions;
 using System.Text.Json;
 
 /// <summary>
@@ -35,12 +36,6 @@ internal static class TopologyResourceExtensions {
     /// </summary>
     private const string AliveEndpointConfigurationPrefix =
         "Observability__AliveEndpoints";
-
-    /// <summary>
-    /// Identifies the named HTTP endpoint used to construct health and
-    /// liveness endpoint references.
-    /// </summary>
-    private const string HttpEndpointName = "http";
 
     /// <summary>
     /// Registers one graph topology for Aspire grouping and Workbench
@@ -227,14 +222,14 @@ internal static class TopologyResourceExtensions {
                     HealthEndpointConfigurationPrefix,
                     node.Id),
                 ReferenceExpression.Create(
-                    $"{resource.GetEndpoint(HttpEndpointName)}/health"));
+                    $"{resource.GetEndpoint(EndpointDefaults.HttpEndpointName)}{EndpointDefaults.ReadinessPath}"));
 
             topologyProvider.WithEnvironment(
                 CreateConfigurationName(
                     AliveEndpointConfigurationPrefix,
                     node.Id),
                 ReferenceExpression.Create(
-                    $"{resource.GetEndpoint(HttpEndpointName)}/alive"));
+                    $"{resource.GetEndpoint(EndpointDefaults.HttpEndpointName)}{EndpointDefaults.LivenessPath}"));
         }
     }
 

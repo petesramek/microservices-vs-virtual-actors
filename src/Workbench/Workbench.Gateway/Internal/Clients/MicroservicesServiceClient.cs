@@ -12,6 +12,9 @@ using Workbench.Gateway.Internal.Clients.Abstraction;
 internal sealed class MicroservicesServiceClient(HttpClient httpClient)
     : HttpServiceClient(httpClient, "Microservices") {
     /// <inheritdoc />
+    public override ServiceArchitecture Architecture => ServiceArchitecture.Microservices;
+
+    /// <inheritdoc />
     public override IReadOnlyList<ScenarioEvent> CreateTimeline(
         RunScenarioRequest request,
         OrderResponse order,

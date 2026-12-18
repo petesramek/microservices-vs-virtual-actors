@@ -2,6 +2,7 @@ namespace Inventory.Api.Internal.Extensions;
 
 using Inventory.Api.Internal.Infrastructure;
 using Inventory.Api.Internal.Observability.Logging;
+using Hosting.ServiceDefaults.Extensions;
 using Inventory.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -58,7 +59,7 @@ internal static class EndpointRouteBuilderExtensions {
 
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Inventory.ResetInventory.Canceled",
             "Inventory.ResetInventory.Failed",
@@ -85,7 +86,7 @@ internal static class EndpointRouteBuilderExtensions {
         Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Inventory.Get");
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Inventory.GetInventory.Canceled",
             "Inventory.GetInventory.Failed",
@@ -117,7 +118,7 @@ internal static class EndpointRouteBuilderExtensions {
             request.ReservationId,
             request.Quantity);
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Inventory.ReserveInventory.Canceled",
             "Inventory.ReserveInventory.Failed",
@@ -149,7 +150,7 @@ internal static class EndpointRouteBuilderExtensions {
         ILogger logger = loggerFactory.CreateLogger("Inventory.Release");
         logger.ReleasingInventory(productId, request.ReservationId);
 
-        return await ExecuteAsync(
+        return await EndpointExecution.ExecuteAsync(
             activity,
             "Inventory.ReleaseInventory.Canceled",
             "Inventory.ReleaseInventory.Failed",
@@ -262,7 +263,7 @@ internal static class EndpointRouteBuilderExtensions {
 
                 return Results.Ok(new ReserveInventoryResponse(
                     Reserved: false,
-                    "InsufficientInventory",
+                    InventoryReservationReasons.InsufficientInventory,
                     availableQuantity));
             }
 
@@ -358,23 +359,4 @@ internal static class EndpointRouteBuilderExtensions {
         return Results.Ok(new InventoryResponse(productId, availableQuantity));
     }
 
-    private static async Task<IResult> ExecuteAsync(
-        Activity? activity,
-        string canceledEventName,
-        string failedEventName,
-        Func<Task<IResult>> operation,
-        Action<Exception> logFailure) {
-        try {
-            return await operation().ConfigureAwait(false);
-        } catch (OperationCanceledException) {
-            activity?.AddEvent(new ActivityEvent(canceledEventName));
-            throw;
-        } catch (Exception exception) {
-            activity?.AddEvent(new ActivityEvent(failedEventName));
-            logFailure(exception);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
-    }
 }

@@ -4,6 +4,7 @@ using Ordering.Grains.Contracts;
 using Ordering.Grains.Grains.Abstraction;
 using Ordering.Grains.State;
 using Orleans;
+using Workbench.Contracts.Inventory;
 using Orleans.Runtime;
 
 /// <summary>
@@ -86,7 +87,7 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
         if (_state.State.AvailableQuantity < quantity) {
             return new InventoryReservationResult(
                 Reserved: false,
-                "InsufficientInventory",
+                InventoryReservationReasons.InsufficientInventory,
                 _state.State.AvailableQuantity);
         }
 

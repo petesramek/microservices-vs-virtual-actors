@@ -20,6 +20,9 @@ public abstract class HttpServiceClient(HttpClient httpClient, string name)
     public string Name { get; } = name;
 
     /// <inheritdoc />
+    public abstract ServiceArchitecture Architecture { get; }
+
+    /// <inheritdoc />
     public async Task ResetInventoryAsync(
         string productId,
         int quantity,
