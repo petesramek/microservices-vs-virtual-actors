@@ -1,12 +1,11 @@
 namespace Inventory.Api.Internal.Extensions;
 
+using Hosting.ServiceDefaults.Extensions;
 using Inventory.Api.Internal.Infrastructure;
 using Inventory.Api.Internal.Observability.Logging;
-using Hosting.ServiceDefaults.Extensions;
 using Inventory.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using System.Diagnostics;
 using Workbench.Contracts.Inventory;
 
 /// <summary>
@@ -33,11 +32,43 @@ internal static class EndpointRouteBuilderExtensions {
             Phase = "Microservices",
         }));
 
-        endpoints.MapPost("/api/inventory/initialize", InitializeInventoryAsync);
-        endpoints.MapPost("/api/inventory/reset", ResetInventoryAsync);
-        endpoints.MapGet("/api/inventory/{productId}", GetInventoryAsync);
-        endpoints.MapPost("/api/inventory/{productId}/reserve", ReserveInventoryAsync);
-        endpoints.MapPost("/api/inventory/{productId}/release", ReleaseInventoryAsync);
+        endpoints.MapPost("/api/inventory/initialize", InitializeInventoryAsync)
+            .WithName("Inventory.InitializeInventory")
+            .LogFailure<InitializeInventoryRequest>(
+                "Inventory.Initialize",
+                static (logger, ex, req) => logger.InventoryResetFailed(ex, req.ProductId, req.Quantity));
+
+        endpoints.MapPost("/api/inventory/reset", ResetInventoryAsync)
+            .WithName("Inventory.ResetInventory")
+            .LogFailure<ResetInventoryRequest>(
+                "Inventory.Reset",
+                static (logger, ex, req) => logger.InventoryResetFailed(ex, req.ProductId, req.Quantity));
+
+        endpoints.MapGet("/api/inventory/{productId}", GetInventoryAsync)
+            .WithName("Inventory.GetInventory")
+            .LogFailure<string>(
+                "Inventory.Get",
+                static (logger, ex, productId) => logger.InventoryRetrievalFailed(ex, productId));
+
+        endpoints.MapPost("/api/inventory/{productId}/reserve", ReserveInventoryAsync)
+            .WithName("Inventory.ReserveInventory")
+            .LogFailure<string, ReserveInventoryRequest>(
+                "Inventory.Reserve",
+                static (logger, ex, productId, req) => logger.InventoryReservationFailed(
+                    ex,
+                    productId,
+                    req.OrderId,
+                    req.ReservationId,
+                    req.Quantity));
+
+        endpoints.MapPost("/api/inventory/{productId}/release", ReleaseInventoryAsync)
+            .WithName("Inventory.ReleaseInventory")
+            .LogFailure<string, ReleaseInventoryRequest>(
+                "Inventory.Release",
+                static (logger, ex, productId, req) => logger.InventoryReleaseFailed(
+                    ex,
+                    productId,
+                    req.ReservationId));
 
         return endpoints;
     }
@@ -55,163 +86,10 @@ internal static class EndpointRouteBuilderExtensions {
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
+
         ILogger logger = loggerFactory.CreateLogger("Inventory.Reset");
-
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Inventory.ResetInventory.Canceled",
-            "Inventory.ResetInventory.Failed",
-            () => ResetInventoryCoreAsync(request, db, logger, cancellationToken),
-            exception => logger.InventoryResetFailed(
-                exception,
-                request.ProductId,
-                request.Quantity)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Creates a run-scoped inventory item only when it does not already exist.
-    /// </summary>
-    private static async Task<IResult> InitializeInventoryAsync(
-        InitializeInventoryRequest request,
-        InventoryDbContext db,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
-        ILogger logger = loggerFactory.CreateLogger("Inventory.Initialize");
-        logger.ResettingInventory(request.ProductId, request.Quantity);
-
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Inventory.InitializeInventory.Canceled",
-            "Inventory.InitializeInventory.Failed",
-            async () => {
-                await db.Database.ExecuteSqlAsync(
-                    $"""
-                    INSERT INTO Items (RunId, ProductId, AvailableQuantity)
-                    VALUES ({request.RunId}, {request.ProductId}, {request.Quantity})
-                    ON CONFLICT (RunId, ProductId) DO NOTHING
-                    """,
-                    cancellationToken).ConfigureAwait(false);
-
-                InventoryItem item = await db.Items
-                    .AsNoTracking()
-                    .SingleAsync(
-                        item => item.RunId == request.RunId
-                            && item.ProductId == request.ProductId,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-                logger.InventoryReset(item.ProductId, item.AvailableQuantity);
-                return Results.Ok(new InventoryResponse(
-                    item.ProductId,
-                    item.AvailableQuantity));
-            },
-            exception => logger.InventoryResetFailed(
-                exception,
-                request.ProductId,
-                request.Quantity)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Gets the current available quantity for one product.
-    /// </summary>
-    /// <param name="productId">The product identifier.</param>
-    /// <param name="db">The inventory database context.</param>
-    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
-    /// <param name="cancellationToken">The token used to cancel the operation.</param>
-    /// <returns>The current inventory response.</returns>
-    private static async Task<IResult> GetInventoryAsync(
-        string productId,
-        Guid runId,
-        InventoryDbContext db,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
-        ILogger logger = loggerFactory.CreateLogger("Inventory.Get");
-
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Inventory.GetInventory.Canceled",
-            "Inventory.GetInventory.Failed",
-            () => GetInventoryCoreAsync(runId, productId, db, logger, cancellationToken),
-            exception => logger.InventoryRetrievalFailed(exception, productId))
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Attempts to reserve inventory for an order.
-    /// </summary>
-    /// <param name="productId">The product identifier.</param>
-    /// <param name="request">The requested reservation.</param>
-    /// <param name="db">The inventory database context.</param>
-    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
-    /// <param name="cancellationToken">The token used to cancel the operation.</param>
-    /// <returns>The reservation result.</returns>
-    private static async Task<IResult> ReserveInventoryAsync(
-        string productId,
-        ReserveInventoryRequest request,
-        InventoryDbContext db,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
-        ILogger logger = loggerFactory.CreateLogger("Inventory.Reserve");
-        logger.ReservingInventory(
-            productId,
-            request.OrderId,
-            request.ReservationId,
-            request.Quantity);
-
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Inventory.ReserveInventory.Canceled",
-            "Inventory.ReserveInventory.Failed",
-            () => ReserveInventoryCoreAsync(productId, request, db, logger, cancellationToken),
-            exception => logger.InventoryReservationFailed(
-                exception,
-                productId,
-                request.OrderId,
-                request.ReservationId,
-                request.Quantity)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Releases an inventory reservation and restores its quantity.
-    /// </summary>
-    /// <param name="productId">The product identifier.</param>
-    /// <param name="request">The requested reservation release.</param>
-    /// <param name="db">The inventory database context.</param>
-    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
-    /// <param name="cancellationToken">The token used to cancel the operation.</param>
-    /// <returns>The resulting inventory response.</returns>
-    private static async Task<IResult> ReleaseInventoryAsync(
-        string productId,
-        ReleaseInventoryRequest request,
-        InventoryDbContext db,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
-        ILogger logger = loggerFactory.CreateLogger("Inventory.Release");
-        logger.ReleasingInventory(productId, request.ReservationId);
-
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Inventory.ReleaseInventory.Canceled",
-            "Inventory.ReleaseInventory.Failed",
-            () => ReleaseInventoryCoreAsync(productId, request, db, logger, cancellationToken),
-            exception => logger.InventoryReleaseFailed(
-                exception,
-                productId,
-                request.ReservationId)).ConfigureAwait(false);
-    }
-
-    private static async Task<IResult> ResetInventoryCoreAsync(
-        ResetInventoryRequest request,
-        InventoryDbContext db,
-        ILogger logger,
-        CancellationToken cancellationToken) {
         InventoryItem? item = await db.Items.SingleOrDefaultAsync(
             item => item.RunId == Guid.Empty
                 && item.ProductId == request.ProductId,
@@ -243,12 +121,57 @@ internal static class EndpointRouteBuilderExtensions {
             item.AvailableQuantity));
     }
 
-    private static async Task<IResult> GetInventoryCoreAsync(
-        Guid runId,
-        string productId,
+    /// <summary>
+    /// Creates a run-scoped inventory item only when it does not already exist.
+    /// </summary>
+    private static async Task<IResult> InitializeInventoryAsync(
+        InitializeInventoryRequest request,
         InventoryDbContext db,
-        ILogger logger,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+
+        ILogger logger = loggerFactory.CreateLogger("Inventory.Initialize");
+        logger.ResettingInventory(request.ProductId, request.Quantity);
+
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO Items (RunId, ProductId, AvailableQuantity)
+            VALUES ({request.RunId}, {request.ProductId}, {request.Quantity})
+            ON CONFLICT (RunId, ProductId) DO NOTHING
+            """,
+            cancellationToken).ConfigureAwait(false);
+
+        InventoryItem item = await db.Items
+            .AsNoTracking()
+            .SingleAsync(
+                item => item.RunId == request.RunId
+                    && item.ProductId == request.ProductId,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        logger.InventoryReset(item.ProductId, item.AvailableQuantity);
+        return Results.Ok(new InventoryResponse(
+            item.ProductId,
+            item.AvailableQuantity));
+    }
+
+    /// <summary>
+    /// Gets the current available quantity for one product.
+    /// </summary>
+    /// <param name="productId">The product identifier.</param>
+    /// <param name="db">The inventory database context.</param>
+    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
+    /// <param name="cancellationToken">The token used to cancel the operation.</param>
+    /// <returns>The current inventory response.</returns>
+    private static async Task<IResult> GetInventoryAsync(
+        string productId,
+        Guid runId,
+        InventoryDbContext db,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken) {
+
+        ILogger logger = loggerFactory.CreateLogger("Inventory.Get");
+
         InventoryItem? item = await db.Items
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -265,12 +188,24 @@ internal static class EndpointRouteBuilderExtensions {
         return Results.Ok(response);
     }
 
-    private static async Task<IResult> ReserveInventoryCoreAsync(
+    /// <summary>
+    /// Attempts to reserve inventory for an order.
+    /// </summary>
+    private static async Task<IResult> ReserveInventoryAsync(
         string productId,
         ReserveInventoryRequest request,
         InventoryDbContext db,
-        ILogger logger,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+
+        ILogger logger = loggerFactory.CreateLogger("Inventory.Reserve");
+
+        logger.ReservingInventory(
+            productId,
+            request.OrderId,
+            request.ReservationId,
+            request.Quantity);
+
         InventoryReservation? existingReservation = await db.Reservations
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -344,30 +279,18 @@ internal static class EndpointRouteBuilderExtensions {
         }
     }
 
-    private static IResult LogReservedResponse(
-        string productId,
-        ReserveInventoryRequest request,
-        int availableQuantity,
-        ILogger logger) {
-        logger.InventoryReservationCompleted(
-            productId,
-            request.OrderId,
-            request.ReservationId,
-            reserved: true,
-            availableQuantity);
-
-        return Results.Ok(new ReserveInventoryResponse(
-            Reserved: true,
-            Reason: null,
-            availableQuantity));
-    }
-
-    private static async Task<IResult> ReleaseInventoryCoreAsync(
+    /// <summary>
+    /// Releases an inventory reservation and restores its quantity.
+    /// </summary>
+    private static async Task<IResult> ReleaseInventoryAsync(
         string productId,
         ReleaseInventoryRequest request,
         InventoryDbContext db,
-        ILogger logger,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+        ILogger logger = loggerFactory.CreateLogger("Inventory.Release");
+        logger.ReleasingInventory(productId, request.ReservationId);
+
         InventoryReservation? reservation = await db.Reservations
             .SingleOrDefaultAsync(
                 reservation =>
@@ -410,6 +333,24 @@ internal static class EndpointRouteBuilderExtensions {
             logger);
     }
 
+    private static IResult LogReservedResponse(
+        string productId,
+        ReserveInventoryRequest request,
+        int availableQuantity,
+        ILogger logger) {
+        logger.InventoryReservationCompleted(
+            productId,
+            request.OrderId,
+            request.ReservationId,
+            reserved: true,
+            availableQuantity);
+
+        return Results.Ok(new ReserveInventoryResponse(
+            Reserved: true,
+            Reason: null,
+            availableQuantity));
+    }
+
     private static IResult CreateReleasedResponse(
         string productId,
         Guid reservationId,
@@ -418,5 +359,4 @@ internal static class EndpointRouteBuilderExtensions {
         logger.InventoryReleased(productId, reservationId, availableQuantity);
         return Results.Ok(new InventoryResponse(productId, availableQuantity));
     }
-
 }

@@ -1,15 +1,14 @@
 namespace Payments.Api.Internal.Extensions;
 
+using Hosting.ServiceDefaults.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Hosting.ServiceDefaults.Extensions;
 using Payments.Api.Internal.Infrastructure;
 using Payments.Api.Internal.Observability.Logging;
 using Payments.Api.Models;
-using System.Diagnostics;
 using Workbench.Contracts.Payments;
 
 /// <summary>
@@ -40,7 +39,15 @@ internal static class EndpointRouteBuilderExtensions {
         endpoints.MapGet("/", GetServiceInformation);
 
         RouteGroupBuilder payments = endpoints.MapGroup("/api/payments");
-        payments.MapPost("/authorize", AuthorizePaymentAsync);
+        payments.MapPost("/authorize", AuthorizePaymentAsync)
+            .WithName("Payments.AuthorizePayment")
+            .LogFailure<AuthorizePaymentRequest>(
+                AuthorizationLoggerCategory,
+                static (logger, ex, req) => logger.PaymentAuthorizationFailed(
+                    ex,
+                    req.PaymentId,
+                    req.OrderId,
+                    req.CustomerId));
 
         return endpoints;
     }
@@ -78,7 +85,6 @@ internal static class EndpointRouteBuilderExtensions {
         PaymentsDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger(AuthorizationLoggerCategory);
 
         logger.AuthorizingPayment(
@@ -86,26 +92,6 @@ internal static class EndpointRouteBuilderExtensions {
             request.OrderId,
             request.CustomerId);
 
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Payments.AuthorizePayment.Canceled",
-            "Payments.AuthorizePayment.Failed",
-            () => AuthorizeCoreAsync(request, db, logger, cancellationToken),
-            exception => logger.PaymentAuthorizationFailed(
-                exception,
-                request.PaymentId,
-                request.OrderId,
-                request.CustomerId)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Executes payment authorization or returns an existing idempotent result.
-    /// </summary>
-    private static async Task<IResult> AuthorizeCoreAsync(
-        AuthorizePaymentRequest request,
-        PaymentsDbContext db,
-        ILogger logger,
-        CancellationToken cancellationToken) {
         PaymentAttempt? existing = await GetExistingAttemptAsync(
             db,
             request.RunId,
@@ -175,5 +161,4 @@ internal static class EndpointRouteBuilderExtensions {
         string? reason) {
         return Results.Ok(new AuthorizePaymentResponse(authorized, reason));
     }
-
 }

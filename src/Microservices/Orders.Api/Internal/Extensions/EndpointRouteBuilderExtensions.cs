@@ -6,7 +6,6 @@ using Orders.Api.Internal.Clients.Abstraction;
 using Orders.Api.Internal.Infrastructure;
 using Orders.Api.Logging;
 using Orders.Api.Models;
-using System.Diagnostics;
 using Workbench.Contracts.Inventory;
 using Workbench.Contracts.Orders;
 using Workbench.Contracts.Payments;
@@ -36,10 +35,33 @@ internal static class EndpointRouteBuilderExtensions {
             Phase = "Microservices",
         }));
 
-        endpoints.MapPost("/api/scenarios/initialize", InitializeScenarioAsync);
-        endpoints.MapGet("/api/inventory/{productId}", GetInventoryAsync);
-        endpoints.MapPost("/api/orders", PlaceOrderAsync);
-        endpoints.MapGet("/api/orders/{orderId:guid}", GetOrderAsync);
+        endpoints.MapPost("/api/scenarios/initialize", InitializeScenarioAsync)
+            .WithName("Orders.InitializeScenario")
+            .LogFailure<InitializeInventoryRequest>(
+                "Orders.InitializeScenario",
+                static (logger, ex, req) => logger.InventoryResetFailed(ex, req.ProductId, req.Quantity));
+
+        endpoints.MapGet("/api/inventory/{productId}", GetInventoryAsync)
+            .WithName("Orders.GetInventory")
+            .LogFailure<string>(
+                "Orders.GetInventory",
+                static (logger, ex, productId) => logger.InventoryRetrievalFailed(ex, productId));
+
+        endpoints.MapPost("/api/orders", PlaceOrderAsync)
+            .WithName("Orders.PlaceOrder")
+            .LogFailure<RunScenarioRequest>(
+                "Orders.PlaceOrder",
+                static (logger, ex, req) => logger.OrderPlacementFailed(
+                    ex,
+                    req.OrderId,
+                    req.ProductId,
+                    req.Quantity));
+
+        endpoints.MapGet("/api/orders/{orderId:guid}", GetOrderAsync)
+            .WithName("Orders.GetOrder")
+            .LogFailure<Guid>(
+                "Orders.GetOrder",
+                static (logger, ex, orderId) => logger.OrderRetrievalFailed(ex, orderId));
 
         return endpoints;
     }
@@ -53,29 +75,18 @@ internal static class EndpointRouteBuilderExtensions {
         IInventoryClient inventoryClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.InitializeScenario");
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Orders.InitializeScenario.Canceled",
-            "Orders.InitializeScenario.Failed",
-            async () => {
-                InventoryResponse inventory = await inventoryClient
-                    .InitializeAsync(request, cancellationToken)
-                    .ConfigureAwait(false);
+        InventoryResponse inventory = await inventoryClient
+            .InitializeAsync(request, cancellationToken)
+            .ConfigureAwait(false);
 
-                logger.InventoryReset(
-                    inventory.ProductId,
-                    inventory.AvailableQuantity);
+        logger.InventoryReset(
+            inventory.ProductId,
+            inventory.AvailableQuantity);
 
-                return Results.Ok(inventory);
-            },
-            exception => logger.InventoryResetFailed(
-                exception,
-                request.ProductId,
-                request.Quantity)).ConfigureAwait(false);
+        return Results.Ok(inventory);
     }
 
     /// <summary>
@@ -92,26 +103,17 @@ internal static class EndpointRouteBuilderExtensions {
         IInventoryClient inventoryClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.GetInventory");
 
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Orders.GetInventory.Canceled",
-            "Orders.GetInventory.Failed",
-            async () => {
-                InventoryResponse inventory = await inventoryClient
-                    .GetAsync(runId, productId, cancellationToken)
-                    .ConfigureAwait(false);
-
-                logger.InventoryRetrieved(
-                    inventory.ProductId,
-                    inventory.AvailableQuantity);
-
-                return Results.Ok(inventory);
-            },
-            exception => logger.InventoryRetrievalFailed(exception, productId))
+        InventoryResponse inventory = await inventoryClient
+            .GetAsync(runId, productId, cancellationToken)
             .ConfigureAwait(false);
+
+        logger.InventoryRetrieved(
+            inventory.ProductId,
+            inventory.AvailableQuantity);
+
+        return Results.Ok(inventory);
     }
 
     /// <summary>
@@ -131,7 +133,6 @@ internal static class EndpointRouteBuilderExtensions {
         IPaymentsClient paymentsClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
         ILogger logger = loggerFactory.CreateLogger("Orders.PlaceOrder");
 
         logger.PlacingOrder(
@@ -140,71 +141,6 @@ internal static class EndpointRouteBuilderExtensions {
             request.ProductId,
             request.Quantity);
 
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Orders.PlaceOrder.Canceled",
-            "Orders.PlaceOrder.Failed",
-            () => PlaceOrderCoreAsync(
-                request,
-                db,
-                inventoryClient,
-                paymentsClient,
-                logger,
-                cancellationToken),
-            exception => logger.OrderPlacementFailed(
-                exception,
-                request.OrderId,
-                request.ProductId,
-                request.Quantity)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Retrieves a persisted order by its identifier.
-    /// </summary>
-    /// <param name="orderId">The order identifier.</param>
-    /// <param name="db">The orders database context.</param>
-    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
-    /// <param name="cancellationToken">The token used to cancel the operation.</param>
-    /// <returns>The order response, or HTTP 404 when the order does not exist.</returns>
-    private static async Task<IResult> GetOrderAsync(
-        Guid orderId,
-        OrdersDbContext db,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
-        Activity? activity = Activity.Current;
-        ILogger logger = loggerFactory.CreateLogger("Orders.GetOrder");
-
-        return await EndpointExecution.ExecuteAsync(
-            activity,
-            "Orders.GetOrder.Canceled",
-            "Orders.GetOrder.Failed",
-            async () => {
-                OrderRecord? order = await db.Orders
-                    .AsNoTracking()
-                    .SingleOrDefaultAsync(
-                        order => order.OrderId == orderId,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-                if (order is null) {
-                    logger.OrderNotFound(orderId);
-                    return Results.NotFound();
-                }
-
-                logger.OrderRetrievedWithStatus(order.OrderId, order.Status);
-                return Results.Ok(ToResponse(order));
-            },
-            exception => logger.OrderRetrievalFailed(exception, orderId))
-            .ConfigureAwait(false);
-    }
-
-    private static async Task<IResult> PlaceOrderCoreAsync(
-        RunScenarioRequest request,
-        OrdersDbContext db,
-        IInventoryClient inventoryClient,
-        IPaymentsClient paymentsClient,
-        ILogger logger,
-        CancellationToken cancellationToken) {
         OrderRecord? existing = await db.Orders
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -278,6 +214,32 @@ internal static class EndpointRouteBuilderExtensions {
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         logger.OrderCompletedWithStatus(order.OrderId, order.Status);
+        return Results.Ok(ToResponse(order));
+    }
+
+    /// <summary>
+    /// Retrieves a persisted order by its identifier.
+    /// </summary>
+    private static async Task<IResult> GetOrderAsync(
+        Guid orderId,
+        OrdersDbContext db,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken) {
+        ILogger logger = loggerFactory.CreateLogger("Orders.GetOrder");
+
+        OrderRecord? order = await db.Orders
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                order => order.OrderId == orderId,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (order is null) {
+            logger.OrderNotFound(orderId);
+            return Results.NotFound();
+        }
+
+        logger.OrderRetrievedWithStatus(order.OrderId, order.Status);
         return Results.Ok(ToResponse(order));
     }
 

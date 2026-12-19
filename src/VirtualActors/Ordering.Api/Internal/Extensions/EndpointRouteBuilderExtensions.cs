@@ -1,5 +1,6 @@
 namespace Ordering.Api.Internal.Extensions;
 
+using Hosting.ServiceDefaults.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -38,12 +39,45 @@ internal static class EndpointRouteBuilderExtensions {
 
         RouteGroupBuilder api = endpoints.MapGroup("/api");
 
-        api.MapPost("/scenarios/initialize", InitializeInventoryAsync);
-        api.MapPost("/scenarios/reset", ResetInventoryAsync);
-        api.MapGet("/inventory/{productId}", GetInventoryAsync);
-        api.MapPost("/orders", PlaceOrderAsync);
-        api.MapGet("/orders/{runId:guid}/{orderId:guid}", GetRunOrderAsync);
-        api.MapGet("/orders/{orderId:guid}", GetOrderAsync);
+        api.MapPost("/scenarios/initialize", InitializeInventoryAsync)
+            .WithName("Ordering.InitializeInventory")
+            .LogFailure<InitializeInventoryRequest>(
+                "Ordering.InitializeInventory",
+                static (logger, ex, req) => logger.InventoryResetFailed(ex, req.ProductId, req.Quantity));
+
+        api.MapPost("/scenarios/reset", ResetInventoryAsync)
+            .WithName("Ordering.ResetInventory")
+            .LogFailure<ResetInventoryRequest>(
+                "Ordering.ResetInventory",
+                static (logger, ex, req) => logger.InventoryResetFailed(ex, req.ProductId, req.Quantity));
+
+        api.MapGet("/inventory/{productId}", GetInventoryAsync)
+            .WithName("Ordering.GetInventory")
+            .LogFailure<string>(
+                "Ordering.GetInventory",
+                static (logger, ex, productId) => logger.InventoryRetrievalFailed(ex, productId));
+
+        api.MapPost("/orders", PlaceOrderAsync)
+            .WithName("Ordering.PlaceOrder")
+            .LogFailure<RunScenarioRequest>(
+                "Ordering.PlaceOrder",
+                static (logger, ex, req) => logger.OrderPlacementFailed(
+                    ex,
+                    req.OrderId,
+                    req.ProductId,
+                    req.Quantity));
+
+        api.MapGet("/orders/{runId:guid}/{orderId:guid}", GetRunOrderAsync)
+            .WithName("Ordering.GetRunOrder")
+            .LogFailure<Guid, Guid>(
+                "Ordering.GetOrder",
+                static (logger, ex, _, orderId) => logger.OrderRetrievalFailed(ex, orderId));
+
+        api.MapGet("/orders/{orderId:guid}", GetOrderAsync)
+            .WithName("Ordering.GetOrder")
+            .LogFailure<Guid>(
+                "Ordering.GetOrder",
+                static (logger, ex, orderId) => logger.OrderRetrievalFailed(ex, orderId));
 
         return endpoints;
     }
@@ -72,24 +106,14 @@ internal static class EndpointRouteBuilderExtensions {
 
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
-        try {
-            InventorySnapshot snapshot = await inventory
-                .InitializeForRunAsync(request.ProductId, request.Quantity)
-                .ConfigureAwait(false);
+        InventorySnapshot snapshot = await inventory
+            .InitializeForRunAsync(request.ProductId, request.Quantity)
+            .ConfigureAwait(false);
 
-            logger.InventoryReset(snapshot.ProductId, snapshot.AvailableQuantity);
-            return Results.Ok(new InventoryResponse(
-                snapshot.ProductId,
-                snapshot.AvailableQuantity));
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            logger.InventoryResetFailed(
-                exception,
-                request.ProductId,
-                request.Quantity);
-            return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
-        }
+        logger.InventoryReset(snapshot.ProductId, snapshot.AvailableQuantity);
+        return Results.Ok(new InventoryResponse(
+            snapshot.ProductId,
+            snapshot.AvailableQuantity));
     }
 
     /// <summary>
@@ -103,36 +127,20 @@ internal static class EndpointRouteBuilderExtensions {
         ResetInventoryRequest request,
         IClusterClient client,
         ILoggerFactory loggerFactory) {
-        ILogger logger =
-            loggerFactory.CreateLogger("Ordering.ResetInventory");
-        IInventoryItemGrain inventory =
-            client.GetGrain<IInventoryItemGrain>(request.ProductId);
+        ILogger logger = loggerFactory.CreateLogger("Ordering.ResetInventory");
+        IInventoryItemGrain inventory = client.GetGrain<IInventoryItemGrain>(request.ProductId);
 
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
-        try {
-            InventorySnapshot snapshot = await inventory
-                .ResetAsync(request.Quantity)
-                .ConfigureAwait(false);
+        InventorySnapshot snapshot = await inventory
+            .ResetAsync(request.Quantity)
+            .ConfigureAwait(false);
 
-            logger.InventoryReset(
-                snapshot.ProductId,
-                snapshot.AvailableQuantity);
+        logger.InventoryReset(snapshot.ProductId, snapshot.AvailableQuantity);
 
-            return Results.Ok(new InventoryResponse(
-                snapshot.ProductId,
-                snapshot.AvailableQuantity));
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            logger.InventoryResetFailed(
-                exception,
-                request.ProductId,
-                request.Quantity);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
+        return Results.Ok(new InventoryResponse(
+            snapshot.ProductId,
+            snapshot.AvailableQuantity));
     }
 
     /// <summary>
@@ -151,35 +159,20 @@ internal static class EndpointRouteBuilderExtensions {
         IInventoryItemGrain inventory = client.GetGrain<IInventoryItemGrain>(
             RunScopedGrainKeys.InventoryItem(productId, runId));
 
-        try {
-            InventorySnapshot snapshot = await inventory
-                .GetAsync()
-                .ConfigureAwait(false);
+        InventorySnapshot snapshot = await inventory
+            .GetAsync()
+            .ConfigureAwait(false);
 
-            logger.InventoryRetrieved(
-                snapshot.ProductId,
-                snapshot.AvailableQuantity);
+        logger.InventoryRetrieved(snapshot.ProductId, snapshot.AvailableQuantity);
 
-            return Results.Ok(new InventoryResponse(
-                snapshot.ProductId,
-                snapshot.AvailableQuantity));
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            logger.InventoryRetrievalFailed(exception, productId);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
+        return Results.Ok(new InventoryResponse(
+            snapshot.ProductId,
+            snapshot.AvailableQuantity));
     }
 
     /// <summary>
     /// Places an order through its order grain.
     /// </summary>
-    /// <param name="request">The order scenario request.</param>
-    /// <param name="client">The Orleans cluster client.</param>
-    /// <param name="loggerFactory">The logger factory.</param>
-    /// <returns>An HTTP result describing the order outcome.</returns>
     private static async Task<IResult> PlaceOrderAsync(
         RunScenarioRequest request,
         IClusterClient client,
@@ -194,33 +187,20 @@ internal static class EndpointRouteBuilderExtensions {
             request.ProductId,
             request.Quantity);
 
-        try {
-            GrainOrderResult result = await order
-                .PlaceForRunAsync(
-                    request.RunId,
-                    request.OrderId,
-                    request.IdempotencyKey,
-                    request.CustomerId,
-                    request.ProductId,
-                    request.Quantity,
-                    request.SimulatePaymentFailure)
-                .ConfigureAwait(false);
-
-            logger.OrderCompletedWithStatus(result.OrderId, result.Status);
-
-            return Results.Ok(ToResponse(result));
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            logger.OrderPlacementFailed(
-                exception,
+        GrainOrderResult result = await order
+            .PlaceForRunAsync(
+                request.RunId,
                 request.OrderId,
+                request.IdempotencyKey,
+                request.CustomerId,
                 request.ProductId,
-                request.Quantity);
+                request.Quantity,
+                request.SimulatePaymentFailure)
+            .ConfigureAwait(false);
 
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
+        logger.OrderCompletedWithStatus(result.OrderId, result.Status);
+
+        return Results.Ok(ToResponse(result));
     }
 
     /// <summary>
@@ -233,8 +213,7 @@ internal static class EndpointRouteBuilderExtensions {
         ILoggerFactory loggerFactory) {
         return GetOrderCoreAsync(
             orderId,
-            client.GetGrain<IOrderGrain>(
-                RunScopedGrainKeys.Order(orderId, runId)),
+            client.GetGrain<IOrderGrain>(RunScopedGrainKeys.Order(orderId, runId)),
             loggerFactory);
     }
 
@@ -263,27 +242,18 @@ internal static class EndpointRouteBuilderExtensions {
         ILoggerFactory loggerFactory) {
         ILogger logger = loggerFactory.CreateLogger("Ordering.GetOrder");
 
-        try {
-            GrainOrderResult? result = await order
-                .GetAsync()
-                .ConfigureAwait(false);
+        GrainOrderResult? result = await order
+            .GetAsync()
+            .ConfigureAwait(false);
 
-            if (result is null) {
-                logger.OrderNotFound(orderId);
-                return Results.NotFound();
-            }
-
-            logger.OrderRetrievedWithStatus(result.OrderId, result.Status);
-
-            return Results.Ok(ToResponse(result));
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            logger.OrderRetrievalFailed(exception, orderId);
-
-            return Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError);
+        if (result is null) {
+            logger.OrderNotFound(orderId);
+            return Results.NotFound();
         }
+
+        logger.OrderRetrievedWithStatus(result.OrderId, result.Status);
+
+        return Results.Ok(ToResponse(result));
     }
 
     /// <summary>
