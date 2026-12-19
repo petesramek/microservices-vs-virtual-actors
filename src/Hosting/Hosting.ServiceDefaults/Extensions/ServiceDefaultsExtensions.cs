@@ -126,10 +126,7 @@ public static class ServiceDefaultsExtensions {
                 .Get<ObservabilityOptions>()
             ?? new ObservabilityOptions();
 
-        builder.Logging.AddOpenTelemetry(logging => {
-            logging.IncludeFormattedMessage = true;
-            logging.IncludeScopes = true;
-        });
+        builder.Logging.AddOpenTelemetry();
 
         builder.Services
             .AddOpenTelemetry()
