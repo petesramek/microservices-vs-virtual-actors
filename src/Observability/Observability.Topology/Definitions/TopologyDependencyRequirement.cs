@@ -3,7 +3,8 @@ namespace Observability.Topology.Definitions;
 /// <summary>
 /// Specifies whether a dependency is required when evaluating topology health.
 /// </summary>
-public enum TopologyDependencyRequirement {
+public enum TopologyDependencyRequirement
+{
     /// <summary>
     /// Indicates that dependency health contributes to the dependent node's
     /// aggregate health.

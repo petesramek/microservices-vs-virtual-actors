@@ -13,7 +13,8 @@ using Orders.Api.Internal.Infrastructure;
 /// <summary>
 /// Test factory for the Orders API with replaceable downstream clients.
 /// </summary>
-public sealed class OrdersApiFactory : WebApplicationFactory<Program> {
+public sealed class OrdersApiFactory : WebApplicationFactory<Program>
+{
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"orders-api-tests-{Guid.NewGuid():N}.db");
 
     /// <summary>
@@ -27,14 +28,18 @@ public sealed class OrdersApiFactory : WebApplicationFactory<Program> {
     public FakePaymentsClient PaymentsClient { get; } = new();
 
     /// <inheritdoc />
-    protected override void ConfigureWebHost(IWebHostBuilder builder) {
-        builder.ConfigureAppConfiguration((_, configurationBuilder) => {
-            configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal) {
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureAppConfiguration((_, configurationBuilder) =>
+        {
+            configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
                 [$"ConnectionStrings:Default"] = $"Data Source={_databasePath}",
             });
         });
 
-        builder.ConfigureServices(services => {
+        builder.ConfigureServices(services =>
+        {
             services.RemoveAll<DbContextOptions<OrdersDbContext>>();
             services.RemoveAll<IInventoryClient>();
             services.RemoveAll<IPaymentsClient>();

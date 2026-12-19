@@ -11,7 +11,8 @@ using Payments.Api.Internal.Observability.Logging;
 /// <summary>
 /// Provides the entry point and application composition for the Payments API.
 /// </summary>
-public class Program {
+public class Program
+{
     /// <summary>
     /// Configures and runs the Payments API host.
     /// </summary>
@@ -19,12 +20,14 @@ public class Program {
     /// <returns>
     /// A task that represents the lifetime of the application host.
     /// </returns>
-    private static async Task Main(string[] args) {
+    private static async Task Main(string[] args)
+    {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
         builder.AddServiceDefaults();
 
-        builder.Services.AddDbContext<PaymentsDbContext>(options => {
+        builder.Services.AddDbContext<PaymentsDbContext>(options =>
+        {
             string connectionString =
                 builder.Configuration.GetConnectionString("Default")
                 ?? "Data Source=payments.db";
@@ -38,17 +41,20 @@ public class Program {
 
         WebApplication app = builder.Build();
 
-        app.Use(async (context, next) => {
+        app.Use(async (context, next) =>
+        {
             string? correlationId = context.Request.Headers["X-Correlation-ID"]
                 .FirstOrDefault();
 
-            if (string.IsNullOrWhiteSpace(correlationId)) {
+            if (string.IsNullOrWhiteSpace(correlationId))
+            {
                 await next().ConfigureAwait(false);
                 return;
             }
 
             using IDisposable? scope = app.Logger.BeginScope(
-                new Dictionary<string, object>(StringComparer.Ordinal) {
+                new Dictionary<string, object>(StringComparer.Ordinal)
+                {
                     ["CorrelationId"] = correlationId,
                 });
 
@@ -80,12 +86,14 @@ public class Program {
     /// <exception cref="ArgumentNullException">
     /// <paramref name="services"/> is <see langword="null"/>.
     /// </exception>
-    private static async Task EnsureDatabaseAsync(IServiceProvider services) {
+    private static async Task EnsureDatabaseAsync(IServiceProvider services)
+    {
         ArgumentNullException.ThrowIfNull(services);
 
         AsyncServiceScope scope = services.CreateAsyncScope();
 
-        await using (scope.ConfigureAwait(false)) {
+        await using (scope.ConfigureAwait(false))
+        {
             PaymentsDbContext db = scope.ServiceProvider
             .GetRequiredService<PaymentsDbContext>();
 
@@ -94,12 +102,14 @@ public class Program {
                 .ConfigureAwait(false);
             await db.Database.OpenConnectionAsync().ConfigureAwait(false);
 
-            try {
+            try
+            {
                 var connection = db.Database.GetDbConnection();
                 if (!await SqliteSchemaUtilities.HasColumnAsync(
                     connection,
                     "PaymentAttempts",
-                    "RunId").ConfigureAwait(false)) {
+                    "RunId").ConfigureAwait(false))
+                {
                     await SqliteSchemaUtilities.ExecuteAsync(
                         connection,
                         "ALTER TABLE PaymentAttempts ADD COLUMN RunId TEXT NOT NULL "
@@ -114,7 +124,9 @@ public class Program {
                         + "IX_PaymentAttempts_RunId_CustomerId_IdempotencyKey "
                         + "ON PaymentAttempts (RunId, CustomerId, IdempotencyKey);")
                     .ConfigureAwait(false);
-            } finally {
+            }
+            finally
+            {
                 await db.Database.CloseConnectionAsync().ConfigureAwait(false);
             }
         }

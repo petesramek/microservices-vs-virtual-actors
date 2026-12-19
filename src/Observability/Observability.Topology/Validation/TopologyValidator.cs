@@ -11,7 +11,8 @@ namespace Observability.Topology.Validation;
 /// compared using ordinal, case-sensitive semantics to match the topology
 /// definition contract.
 /// </remarks>
-public sealed class TopologyValidator {
+public sealed class TopologyValidator
+{
     /// <summary>
     /// Validates a topology definition and its cross-reference invariants.
     /// </summary>
@@ -23,12 +24,14 @@ public sealed class TopologyValidator {
     /// <paramref name="topology"/> is <see langword="null"/>.
     /// </exception>
     public static TopologyValidationResult Validate(
-        TopologyDefinition topology) {
+        TopologyDefinition topology)
+    {
         ArgumentNullException.ThrowIfNull(topology);
 
         TopologyValidationResult result = new();
 
-        if (!ValidateCollections(topology, result)) {
+        if (!ValidateCollections(topology, result))
+        {
             return result;
         }
 
@@ -51,20 +54,24 @@ public sealed class TopologyValidator {
     /// </returns>
     private static bool ValidateCollections(
         TopologyDefinition topology,
-        TopologyValidationResult result) {
+        TopologyValidationResult result)
+    {
         bool isValid = true;
 
-        if (topology.Nodes is null) {
+        if (topology.Nodes is null)
+        {
             result.AddError("The topology node collection is null.");
             isValid = false;
         }
 
-        if (topology.Edges is null) {
+        if (topology.Edges is null)
+        {
             result.AddError("The topology edge collection is null.");
             isValid = false;
         }
 
-        if (topology.Groups is null) {
+        if (topology.Groups is null)
+        {
             result.AddError("The topology group collection is null.");
             isValid = false;
         }
@@ -79,18 +86,23 @@ public sealed class TopologyValidator {
     /// <param name="result">The result that receives validation errors.</param>
     private static void ValidateNodes(
         TopologyDefinition topology,
-        TopologyValidationResult result) {
-        foreach (TopologyNodeDefinition node in topology.Nodes) {
-            if (string.IsNullOrWhiteSpace(node.Id)) {
+        TopologyValidationResult result)
+    {
+        foreach (TopologyNodeDefinition node in topology.Nodes)
+        {
+            if (string.IsNullOrWhiteSpace(node.Id))
+            {
                 result.AddError("A topology node has an empty identifier.");
             }
 
-            if (string.IsNullOrWhiteSpace(node.DisplayName)) {
+            if (string.IsNullOrWhiteSpace(node.DisplayName))
+            {
                 result.AddError(
                     $"Node '{node.Id}' has an empty display name.");
             }
 
-            if (!Enum.IsDefined(node.Kind)) {
+            if (!Enum.IsDefined(node.Kind))
+            {
                 result.AddError(
                     $"Node '{node.Id}' has unsupported kind '{node.Kind}'.");
             }
@@ -102,7 +114,8 @@ public sealed class TopologyValidator {
             .Where(static group => group.Skip(1).Any())
             .Select(static group => group.Key);
 
-        foreach (string nodeId in duplicateNodeIds) {
+        foreach (string nodeId in duplicateNodeIds)
+        {
             result.AddError(
                 $"Duplicate node id '{nodeId}'.");
         }
@@ -116,28 +129,37 @@ public sealed class TopologyValidator {
     /// <param name="result">The result that receives validation errors.</param>
     private static void ValidateEdges(
         TopologyDefinition topology,
-        TopologyValidationResult result) {
+        TopologyValidationResult result)
+    {
         HashSet<string> nodeIds = topology.Nodes
             .Where(static node => !string.IsNullOrWhiteSpace(node.Id))
             .Select(static node => node.Id)
             .ToHashSet(StringComparer.Ordinal);
 
-        foreach (TopologyEdgeDefinition edge in topology.Edges) {
-            if (string.IsNullOrWhiteSpace(edge.SourceNodeId)) {
+        foreach (TopologyEdgeDefinition edge in topology.Edges)
+        {
+            if (string.IsNullOrWhiteSpace(edge.SourceNodeId))
+            {
                 result.AddError("A topology edge has an empty source node id.");
-            } else if (!nodeIds.Contains(edge.SourceNodeId)) {
+            }
+            else if (!nodeIds.Contains(edge.SourceNodeId))
+            {
                 result.AddError(
                     $"Edge source '{edge.SourceNodeId}' does not exist.");
             }
 
-            if (string.IsNullOrWhiteSpace(edge.TargetNodeId)) {
+            if (string.IsNullOrWhiteSpace(edge.TargetNodeId))
+            {
                 result.AddError("A topology edge has an empty target node id.");
-            } else if (!nodeIds.Contains(edge.TargetNodeId)) {
+            }
+            else if (!nodeIds.Contains(edge.TargetNodeId))
+            {
                 result.AddError(
                     $"Edge target '{edge.TargetNodeId}' does not exist.");
             }
 
-            if (!Enum.IsDefined(edge.Requirement)) {
+            if (!Enum.IsDefined(edge.Requirement))
+            {
                 result.AddError(
                     $"Edge '{edge.SourceNodeId}->{edge.TargetNodeId}' has " +
                     $"unsupported requirement '{edge.Requirement}'.");
@@ -146,13 +168,15 @@ public sealed class TopologyValidator {
             if (string.Equals(
                     edge.SourceNodeId,
                     edge.TargetNodeId,
-                    StringComparison.Ordinal)) {
+                    StringComparison.Ordinal))
+            {
                 result.AddError(
                     $"Self dependency '{edge.SourceNodeId}' is not allowed.");
             }
 
             if (edge.HealthEntryKey is not null
-                && string.IsNullOrWhiteSpace(edge.HealthEntryKey)) {
+                && string.IsNullOrWhiteSpace(edge.HealthEntryKey))
+            {
                 result.AddError(
                     $"Edge '{edge.SourceNodeId}->{edge.TargetNodeId}' has an " +
                     "empty health entry key.");
@@ -169,7 +193,8 @@ public sealed class TopologyValidator {
                 .Where(static group => group.Skip(1).Any())
                 .Select(static group => group.Key);
 
-        foreach ((string sourceNodeId, string targetNodeId) in duplicateEdges) {
+        foreach ((string sourceNodeId, string targetNodeId) in duplicateEdges)
+        {
             result.AddError(
                 $"Duplicate edge '{sourceNodeId}->{targetNodeId}'.");
         }
@@ -182,33 +207,42 @@ public sealed class TopologyValidator {
     /// <param name="result">The result that receives validation errors.</param>
     private static void ValidateGroups(
         TopologyDefinition topology,
-        TopologyValidationResult result) {
+        TopologyValidationResult result)
+    {
         HashSet<string> nodeIds = topology.Nodes
             .Where(static node => !string.IsNullOrWhiteSpace(node.Id))
             .Select(static node => node.Id)
             .ToHashSet(StringComparer.Ordinal);
 
-        foreach (TopologyGroupDefinition group in topology.Groups) {
-            if (string.IsNullOrWhiteSpace(group.Id)) {
+        foreach (TopologyGroupDefinition group in topology.Groups)
+        {
+            if (string.IsNullOrWhiteSpace(group.Id))
+            {
                 result.AddError("A topology group has an empty identifier.");
             }
 
-            if (string.IsNullOrWhiteSpace(group.DisplayName)) {
+            if (string.IsNullOrWhiteSpace(group.DisplayName))
+            {
                 result.AddError(
                     $"Group '{group.Id}' has an empty display name.");
             }
 
-            if (group.NodeIds is null) {
+            if (group.NodeIds is null)
+            {
                 result.AddError(
                     $"Group '{group.Id}' has a null node collection.");
                 continue;
             }
 
-            foreach (string nodeId in group.NodeIds) {
-                if (string.IsNullOrWhiteSpace(nodeId)) {
+            foreach (string nodeId in group.NodeIds)
+            {
+                if (string.IsNullOrWhiteSpace(nodeId))
+                {
                     result.AddError(
                         $"Group '{group.Id}' contains an empty node id.");
-                } else if (!nodeIds.Contains(nodeId)) {
+                }
+                else if (!nodeIds.Contains(nodeId))
+                {
                     result.AddError(
                         $"Group '{group.Id}' references unknown node " +
                         $"'{nodeId}'.");
@@ -221,7 +255,8 @@ public sealed class TopologyValidator {
                 .Where(static members => members.Skip(1).Any())
                 .Select(static members => members.Key);
 
-            foreach (string nodeId in duplicateMembers) {
+            foreach (string nodeId in duplicateMembers)
+            {
                 result.AddError(
                     $"Group '{group.Id}' contains duplicate node '{nodeId}'.");
             }
@@ -233,7 +268,8 @@ public sealed class TopologyValidator {
             .Where(static group => group.Skip(1).Any())
             .Select(static group => group.Key);
 
-        foreach (string groupId in duplicateGroupIds) {
+        foreach (string groupId in duplicateGroupIds)
+        {
             result.AddError(
                 $"Duplicate group id '{groupId}'.");
         }
@@ -246,7 +282,8 @@ public sealed class TopologyValidator {
     /// <param name="result">The result that receives validation errors.</param>
     private static void ValidateHealthSources(
         TopologyDefinition topology,
-        TopologyValidationResult result) {
+        TopologyValidationResult result)
+    {
         HashSet<string> serviceNodeIds = topology.Nodes
             .Where(static node =>
                 node.Kind == TopologyNodeKind.Service
@@ -254,24 +291,30 @@ public sealed class TopologyValidator {
             .Select(static node => node.Id)
             .ToHashSet(StringComparer.Ordinal);
 
-        foreach (TopologyNodeDefinition node in topology.Nodes) {
-            if (node.HealthSource is null) {
+        foreach (TopologyNodeDefinition node in topology.Nodes)
+        {
+            if (node.HealthSource is null)
+            {
                 continue;
             }
 
             if (string.IsNullOrWhiteSpace(
-                    node.HealthSource.ProviderNodeId)) {
+                    node.HealthSource.ProviderNodeId))
+            {
                 result.AddError(
                     $"Node '{node.Id}' has an empty health provider id.");
-            } else if (!serviceNodeIds.Contains(
-                           node.HealthSource.ProviderNodeId)) {
+            }
+            else if (!serviceNodeIds.Contains(
+                           node.HealthSource.ProviderNodeId))
+            {
                 result.AddError(
                     $"Health provider " +
                     $"'{node.HealthSource.ProviderNodeId}' is not a service " +
                     "node.");
             }
 
-            if (string.IsNullOrWhiteSpace(node.HealthSource.EntryKey)) {
+            if (string.IsNullOrWhiteSpace(node.HealthSource.EntryKey))
+            {
                 result.AddError(
                     $"Node '{node.Id}' has an empty health entry key.");
             }

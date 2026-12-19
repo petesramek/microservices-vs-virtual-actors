@@ -4,8 +4,8 @@ using Ordering.Grains.Contracts;
 using Ordering.Grains.Grains.Abstraction;
 using Ordering.Grains.State;
 using Orleans;
-using Workbench.Contracts.Inventory;
 using Orleans.Runtime;
+using Workbench.Contracts.Inventory;
 
 /// <summary>
 /// Owns the available quantity and active reservations for one inventory item.
@@ -16,7 +16,8 @@ using Orleans.Runtime;
 /// one at a time. Successful mutations are persisted before a result is
 /// returned.
 /// </remarks>
-public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
+public sealed class InventoryItemGrain : Grain, IInventoryItemGrain
+{
     /// <summary>
     /// Identifies the persisted inventory state within the grain activation.
     /// </summary>
@@ -38,7 +39,8 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     /// <param name="state">The persistent inventory state accessor.</param>
     public InventoryItemGrain(
         [PersistentState(StateName, StorageProviderName)]
-        IPersistentState<InventoryItemState> state) {
+        IPersistentState<InventoryItemState> state)
+    {
         _state = state;
     }
 
@@ -49,10 +51,12 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     /// </remarks>
     public async Task<InventorySnapshot> InitializeForRunAsync(
         string productId,
-        int quantity) {
+        int quantity)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(productId);
 
-        if (!_state.State.IsInitialized) {
+        if (!_state.State.IsInitialized)
+        {
             _state.State.ProductId = productId;
             _state.State.AvailableQuantity = quantity;
             _state.State.Reservations.Clear();
@@ -71,7 +75,8 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     /// Replaces the available quantity, removes all active reservations, and
     /// persists the reset state before returning the resulting snapshot.
     /// </remarks>
-    public async Task<InventorySnapshot> ResetAsync(int quantity) {
+    public async Task<InventorySnapshot> ResetAsync(int quantity)
+    {
         _state.State.ProductId = this.GetPrimaryKeyString();
         _state.State.AvailableQuantity = quantity;
         _state.State.Reservations.Clear();
@@ -89,7 +94,8 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     /// Returns the current in-memory state of the active grain without writing
     /// to storage.
     /// </remarks>
-    public Task<InventorySnapshot> GetAsync() {
+    public Task<InventorySnapshot> GetAsync()
+    {
         return Task.FromResult(CreateSnapshot());
     }
 
@@ -102,15 +108,18 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     public async Task<InventoryReservationResult> ReserveAsync(
         Guid reservationId,
         Guid orderId,
-        int quantity) {
-        if (_state.State.Reservations.ContainsKey(reservationId)) {
+        int quantity)
+    {
+        if (_state.State.Reservations.ContainsKey(reservationId))
+        {
             return new InventoryReservationResult(
                 Reserved: true,
                 Reason: null,
                 _state.State.AvailableQuantity);
         }
 
-        if (_state.State.AvailableQuantity < quantity) {
+        if (_state.State.AvailableQuantity < quantity)
+        {
             return new InventoryReservationResult(
                 Reserved: false,
                 InventoryReservationReasons.InsufficientInventory,
@@ -136,10 +145,12 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     /// A known reservation restores its quantity and persists the updated state
     /// before the snapshot is returned.
     /// </remarks>
-    public async Task<InventorySnapshot> ReleaseAsync(Guid reservationId) {
+    public async Task<InventorySnapshot> ReleaseAsync(Guid reservationId)
+    {
         if (_state.State.Reservations.Remove(
             reservationId,
-            out int quantity)) {
+            out int quantity))
+        {
             _state.State.AvailableQuantity += quantity;
 
             await _state
@@ -154,7 +165,8 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     /// Creates an inventory snapshot from the grain identity and current state.
     /// </summary>
     /// <returns>The current inventory snapshot.</returns>
-    private InventorySnapshot CreateSnapshot() {
+    private InventorySnapshot CreateSnapshot()
+    {
         return new InventorySnapshot(
             _state.State.ProductId ?? this.GetPrimaryKeyString(),
             _state.State.AvailableQuantity);

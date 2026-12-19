@@ -8,7 +8,8 @@ namespace Inventory.Api.Models;
 /// quantity represents stock that has not been allocated to an active
 /// reservation.
 /// </remarks>
-public sealed class InventoryItem {
+public sealed class InventoryItem
+{
     /// <summary>
     /// Gets or sets the scenario run that owns this inventory item.
     /// </summary>

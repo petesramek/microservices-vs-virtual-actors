@@ -18,7 +18,8 @@ using Xunit;
 /// <summary>
 /// Regression tests for scenario result metrics produced by the workbench gateway client.
 /// </summary>
-public sealed class ScenarioResultRegressionTests {
+public sealed class ScenarioResultRegressionTests
+{
     private static readonly ServiceProvider MetricsServices = new ServiceCollection()
         .AddMetrics()
         .AddSingleton<ScenarioMetrics>()
@@ -28,7 +29,8 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that a successful order reports one request submission and one unique successful order.
     /// </summary>
     [Fact]
-    public async Task SuccessfulOrderReportsOneUniqueSuccessfulOrder() {
+    public async Task SuccessfulOrderReportsOneUniqueSuccessfulOrder()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.SuccessfulOrder, initialStock: 10, quantity: 2, concurrentRequests: 10);
 
@@ -46,7 +48,8 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that insufficient inventory reports one rejected submission without reducing inventory.
     /// </summary>
     [Fact]
-    public async Task InsufficientInventoryRejectsOneSubmissionAndLeavesInventoryUnchanged() {
+    public async Task InsufficientInventoryRejectsOneSubmissionAndLeavesInventoryUnchanged()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.InsufficientInventory, initialStock: 1, quantity: 2, concurrentRequests: 10);
 
@@ -65,7 +68,8 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that payment failure compensation releases the reserved inventory.
     /// </summary>
     [Fact]
-    public async Task PaymentFailureCompensationReleasesInventoryAndRejectsSubmission() {
+    public async Task PaymentFailureCompensationReleasesInventoryAndRejectsSubmission()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.PaymentFailureCompensation, initialStock: 10, quantity: 2, concurrentRequests: 10);
 
@@ -84,7 +88,8 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that payment timeout after reservation is reported as a timeout and releases inventory.
     /// </summary>
     [Fact]
-    public async Task PaymentTimeoutAfterReservationReportsTimeoutAndReleasesInventory() {
+    public async Task PaymentTimeoutAfterReservationReportsTimeoutAndReleasesInventory()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.PaymentTimeoutAfterReservation, initialStock: 10, quantity: 2, concurrentRequests: 10);
 
@@ -104,7 +109,8 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that hot product contention does not over-reserve inventory.
     /// </summary>
     [Fact]
-    public async Task HotProductContentionDoesNotOverReserveInventory() {
+    public async Task HotProductContentionDoesNotOverReserveInventory()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateConcurrentOrdersScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.HotProductContention, initialStock: 25, quantity: 1, concurrentRequests: 50);
 
@@ -122,7 +128,8 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that duplicate request uses concurrent requests as the duplicate submission count.
     /// </summary>
     [Fact]
-    public async Task DuplicateRequestUsesConcurrentRequestsAsDuplicateSubmissionCount() {
+    public async Task DuplicateRequestUsesConcurrentRequestsAsDuplicateSubmissionCount()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateDuplicateRequestScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.DuplicateRequest, initialStock: 10, quantity: 2, concurrentRequests: 20);
 
@@ -141,14 +148,16 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that repeating a successful scenario reuses the persisted result for the same customer and idempotency key.
     /// </summary>
     [Fact]
-    public async Task RepeatedSuccessfulOrderReusesPersistedResult() {
+    public async Task RepeatedSuccessfulOrderReusesPersistedResult()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest firstRequest = CreateRequest(
             ScenarioKind.SuccessfulOrder,
             initialStock: 10,
             quantity: 2,
             concurrentRequests: 10);
-        RunScenarioRequest secondRequest = firstRequest with {
+        RunScenarioRequest secondRequest = firstRequest with
+        {
             OrderId = Guid.NewGuid(),
         };
 
@@ -171,14 +180,16 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that repeating a failed-payment scenario reuses the persisted rejection.
     /// </summary>
     [Fact]
-    public async Task RepeatedPaymentFailureReusesPersistedRejection() {
+    public async Task RepeatedPaymentFailureReusesPersistedRejection()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest firstRequest = CreateRequest(
             ScenarioKind.PaymentFailureCompensation,
             initialStock: 10,
             quantity: 2,
             concurrentRequests: 10);
-        RunScenarioRequest secondRequest = firstRequest with {
+        RunScenarioRequest secondRequest = firstRequest with
+        {
             OrderId = Guid.NewGuid(),
         };
 
@@ -203,14 +214,16 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that a persisted successful result remains authoritative when a later request simulates payment failure.
     /// </summary>
     [Fact]
-    public async Task SuccessfulPaymentRemainsAuthoritativeForRepeatedKey() {
+    public async Task SuccessfulPaymentRemainsAuthoritativeForRepeatedKey()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest successfulRequest = CreateRequest(
             ScenarioKind.SuccessfulOrder,
             initialStock: 10,
             quantity: 2,
             concurrentRequests: 10);
-        RunScenarioRequest failureRequest = successfulRequest with {
+        RunScenarioRequest failureRequest = successfulRequest with
+        {
             Scenario = ScenarioKind.PaymentFailureCompensation,
             OrderId = Guid.NewGuid(),
             SimulatePaymentFailure = true,
@@ -236,14 +249,16 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that a persisted failed result remains authoritative when a later request would otherwise succeed.
     /// </summary>
     [Fact]
-    public async Task FailedPaymentRemainsAuthoritativeForRepeatedKey() {
+    public async Task FailedPaymentRemainsAuthoritativeForRepeatedKey()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest failureRequest = CreateRequest(
             ScenarioKind.PaymentFailureCompensation,
             initialStock: 10,
             quantity: 2,
             concurrentRequests: 10);
-        RunScenarioRequest successfulRequest = failureRequest with {
+        RunScenarioRequest successfulRequest = failureRequest with
+        {
             Scenario = ScenarioKind.SuccessfulOrder,
             OrderId = Guid.NewGuid(),
             SimulatePaymentFailure = false,
@@ -270,14 +285,16 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that the same idempotency key remains isolated across customers.
     /// </summary>
     [Fact]
-    public async Task RepeatedIdempotencyKeyRemainsIsolatedAcrossCustomers() {
+    public async Task RepeatedIdempotencyKeyRemainsIsolatedAcrossCustomers()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest firstRequest = CreateRequest(
             ScenarioKind.SuccessfulOrder,
             initialStock: 10,
             quantity: 2,
             concurrentRequests: 10);
-        RunScenarioRequest secondRequest = firstRequest with {
+        RunScenarioRequest secondRequest = firstRequest with
+        {
             CustomerId = "customer-002",
             OrderId = Guid.NewGuid(),
         };
@@ -301,14 +318,16 @@ public sealed class ScenarioResultRegressionTests {
     /// Verifies that a duplicate-request scenario can be repeated with persisted idempotency state.
     /// </summary>
     [Fact]
-    public async Task DuplicateRequestCanBeRepeatedWithPersistedResult() {
+    public async Task DuplicateRequestCanBeRepeatedWithPersistedResult()
+    {
         (ScenarioRunner runner, IServiceClient client) = CreateDuplicateRequestScenarioRunner();
         RunScenarioRequest firstRequest = CreateRequest(
             ScenarioKind.DuplicateRequest,
             initialStock: 10,
             quantity: 2,
             concurrentRequests: 20);
-        RunScenarioRequest secondRequest = firstRequest with {
+        RunScenarioRequest secondRequest = firstRequest with
+        {
             OrderId = Guid.NewGuid(),
         };
 
@@ -332,14 +351,17 @@ public sealed class ScenarioResultRegressionTests {
     private static async Task<ScenarioExecutionResult> InitializeAndRunAsync(
         ScenarioRunner runner,
         IServiceClient client,
-        RunScenarioRequest request) {
+        RunScenarioRequest request)
+    {
         await runner.InitializeAsync(client, request, CancellationToken.None);
         return await runner.RunAsync(client, request, CancellationToken.None);
     }
 
-    private static (ScenarioRunner Runner, IServiceClient Client) CreateSingleOrderScenarioRunner() {
+    private static (ScenarioRunner Runner, IServiceClient Client) CreateSingleOrderScenarioRunner()
+    {
         var handler = new ScenarioRegressionHttpMessageHandler();
-        var httpClient = new HttpClient(handler) {
+        var httpClient = new HttpClient(handler)
+        {
             BaseAddress = new Uri("http://scenario-regression.test"),
         };
 
@@ -348,9 +370,11 @@ public sealed class ScenarioResultRegressionTests {
         return (new SingleOrderScenarioRunner(metrics), new RegressionServiceClient(httpClient));
     }
 
-    private static (ScenarioRunner Runner, IServiceClient Client) CreateDuplicateRequestScenarioRunner() {
+    private static (ScenarioRunner Runner, IServiceClient Client) CreateDuplicateRequestScenarioRunner()
+    {
         var handler = new ScenarioRegressionHttpMessageHandler();
-        var httpClient = new HttpClient(handler) {
+        var httpClient = new HttpClient(handler)
+        {
             BaseAddress = new Uri("http://scenario-regression.test"),
         };
 
@@ -359,9 +383,11 @@ public sealed class ScenarioResultRegressionTests {
         return (new DuplicateRequestScenarioRunner(metrics), new RegressionServiceClient(httpClient));
     }
 
-    private static (ScenarioRunner Runner, IServiceClient Client) CreateConcurrentOrdersScenarioRunner() {
+    private static (ScenarioRunner Runner, IServiceClient Client) CreateConcurrentOrdersScenarioRunner()
+    {
         var handler = new ScenarioRegressionHttpMessageHandler();
-        var httpClient = new HttpClient(handler) {
+        var httpClient = new HttpClient(handler)
+        {
             BaseAddress = new Uri("http://scenario-regression.test"),
         };
 
@@ -374,8 +400,10 @@ public sealed class ScenarioResultRegressionTests {
         ScenarioKind scenario,
         int initialStock,
         int quantity,
-        int concurrentRequests) {
-        return new RunScenarioRequest {
+        int concurrentRequests)
+    {
+        return new RunScenarioRequest
+        {
             Scenario = scenario,
             ProductId = "product-001",
             CustomerId = "customer-001",
@@ -388,7 +416,8 @@ public sealed class ScenarioResultRegressionTests {
     }
 
     private sealed class RegressionServiceClient(HttpClient httpClient)
-        : HttpServiceClient(httpClient, "Microservices") {
+        : HttpServiceClient(httpClient, "Microservices")
+    {
         /// <inheritdoc />
         public override ServiceArchitecture Architecture => ServiceArchitecture.Microservices;
 
@@ -396,7 +425,8 @@ public sealed class ScenarioResultRegressionTests {
         public override IReadOnlyList<ScenarioEvent> CreateTimeline(
             RunScenarioRequest request,
             OrderResponse order,
-            InventoryResponse inventory) {
+            InventoryResponse inventory)
+        {
             return
             [
                 new ScenarioEvent("Scenario", $"Processed {request.Scenario} with status {order.Status}."),
@@ -405,16 +435,19 @@ public sealed class ScenarioResultRegressionTests {
         }
     }
 
-    private sealed class ScenarioRegressionHttpMessageHandler : HttpMessageHandler {
+    private sealed class ScenarioRegressionHttpMessageHandler : HttpMessageHandler
+    {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
         private readonly ConcurrentDictionary<(Guid RunId, string ProductId), int> inventoryByRunAndProduct = new();
         private readonly ConcurrentDictionary<(Guid RunId, string CustomerId, string IdempotencyKey), StoredOrder> ordersByIdempotencyKey = new();
         private readonly SemaphoreSlim gate = new(1, 1);
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
             var path = request.RequestUri?.AbsolutePath ?? string.Empty;
 
-            if (request.Method == HttpMethod.Post && path.Equals("/api/scenarios/initialize", StringComparison.OrdinalIgnoreCase)) {
+            if (request.Method == HttpMethod.Post && path.Equals("/api/scenarios/initialize", StringComparison.OrdinalIgnoreCase))
+            {
                 InitializeInventoryRequest initialize = await ReadJsonAsync<InitializeInventoryRequest>(request, cancellationToken).ConfigureAwait(false);
                 inventoryByRunAndProduct.TryAdd(
                     (initialize.RunId, initialize.ProductId),
@@ -422,12 +455,14 @@ public sealed class ScenarioResultRegressionTests {
                 return Json(new { ok = true });
             }
 
-            if (request.Method == HttpMethod.Post && path.Equals("/api/orders", StringComparison.OrdinalIgnoreCase)) {
+            if (request.Method == HttpMethod.Post && path.Equals("/api/orders", StringComparison.OrdinalIgnoreCase))
+            {
                 RunScenarioRequest orderRequest = await ReadJsonAsync<RunScenarioRequest>(request, cancellationToken).ConfigureAwait(false);
                 return await PlaceOrderAsync(orderRequest, cancellationToken).ConfigureAwait(false);
             }
 
-            if (request.Method == HttpMethod.Get && path.StartsWith("/api/inventory/", StringComparison.OrdinalIgnoreCase)) {
+            if (request.Method == HttpMethod.Get && path.StartsWith("/api/inventory/", StringComparison.OrdinalIgnoreCase))
+            {
                 var productId = Uri.UnescapeDataString(path.Split('/').Last());
                 string runIdValue = request.RequestUri!.Query
                     .TrimStart('?')
@@ -439,25 +474,30 @@ public sealed class ScenarioResultRegressionTests {
                 return Json(new InventoryResponse(productId, quantity));
             }
 
-            return new HttpResponseMessage(HttpStatusCode.NotFound) {
+            return new HttpResponseMessage(HttpStatusCode.NotFound)
+            {
                 Content = new StringContent($"No fake route for {request.Method} {path}"),
             };
         }
 
-        private async Task<HttpResponseMessage> PlaceOrderAsync(RunScenarioRequest request, CancellationToken cancellationToken) {
+        private async Task<HttpResponseMessage> PlaceOrderAsync(RunScenarioRequest request, CancellationToken cancellationToken)
+        {
             await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try {
+            try
+            {
                 (Guid RunId, string CustomerId, string IdempotencyKey) idempotencyIdentity =
                     CreateIdempotencyIdentity(request);
                 if (ordersByIdempotencyKey.TryGetValue(
                     idempotencyIdentity,
-                    out StoredOrder? existing)) {
+                    out StoredOrder? existing))
+                {
                     return Json(ToOrderResponse(existing));
                 }
 
                 var inventoryKey = (request.RunId, request.ProductId);
                 var currentInventory = inventoryByRunAndProduct.GetValueOrDefault(inventoryKey);
-                if (currentInventory < request.Quantity) {
+                if (currentInventory < request.Quantity)
+                {
                     var rejected = new StoredOrder(request.OrderId, OrderStatus.Rejected, "InsufficientInventory");
                     ordersByIdempotencyKey.TryAdd(idempotencyIdentity, rejected);
                     return Json(ToOrderResponse(rejected));
@@ -465,7 +505,8 @@ public sealed class ScenarioResultRegressionTests {
 
                 inventoryByRunAndProduct[inventoryKey] = currentInventory - request.Quantity;
 
-                if (request.SimulatePaymentFailure) {
+                if (request.SimulatePaymentFailure)
+                {
                     inventoryByRunAndProduct[inventoryKey] += request.Quantity;
                     var paymentRejected = new StoredOrder(request.OrderId, OrderStatus.Rejected, "PaymentFailed");
                     ordersByIdempotencyKey.TryAdd(idempotencyIdentity, paymentRejected);
@@ -475,29 +516,37 @@ public sealed class ScenarioResultRegressionTests {
                 var completed = new StoredOrder(request.OrderId, OrderStatus.Completed, Reason: null);
                 ordersByIdempotencyKey.TryAdd(idempotencyIdentity, completed);
                 return Json(ToOrderResponse(completed));
-            } finally {
+            }
+            finally
+            {
                 gate.Release();
             }
         }
 
         private static (Guid RunId, string CustomerId, string IdempotencyKey)
-            CreateIdempotencyIdentity(RunScenarioRequest request) {
+            CreateIdempotencyIdentity(RunScenarioRequest request)
+        {
             return (request.RunId, request.CustomerId, request.IdempotencyKey);
         }
 
-        private static OrderResponse ToOrderResponse(StoredOrder order) {
+        private static OrderResponse ToOrderResponse(StoredOrder order)
+        {
             return new OrderResponse(order.OrderId, order.Status, order.Reason);
         }
 
-        private static async Task<T> ReadJsonAsync<T>(HttpRequestMessage request, CancellationToken cancellationToken) {
+        private static async Task<T> ReadJsonAsync<T>(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
             Stream stream = await request.Content!.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            await using (stream.ConfigureAwait(false)) {
+            await using (stream.ConfigureAwait(false))
+            {
                 return (await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken).ConfigureAwait(false))!;
             }
         }
 
-        private static HttpResponseMessage Json<T>(T payload) {
-            return new HttpResponseMessage(HttpStatusCode.OK) {
+        private static HttpResponseMessage Json<T>(T payload)
+        {
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
                 Content = new StringContent(JsonSerializer.Serialize(payload, JsonOptions), Encoding.UTF8, "application/json"),
             };
         }

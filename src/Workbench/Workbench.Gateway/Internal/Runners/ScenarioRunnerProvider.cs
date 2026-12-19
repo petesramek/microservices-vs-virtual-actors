@@ -7,7 +7,8 @@ using Workbench.Gateway.Internal.Runners.Abstraction;
 /// <summary>
 /// Resolves scenario runners by scenario kind.
 /// </summary>
-internal sealed class ScenarioRunnerProvider {
+internal sealed class ScenarioRunnerProvider
+{
     /// <summary>
     /// Stores registered runners indexed by scenario kind.
     /// </summary>
@@ -29,14 +30,18 @@ internal sealed class ScenarioRunnerProvider {
     /// <exception cref="InvalidOperationException">
     /// Multiple runners support the same scenario kind.
     /// </exception>
-    public ScenarioRunnerProvider(IEnumerable<IScenarioRunner> runners) {
+    public ScenarioRunnerProvider(IEnumerable<IScenarioRunner> runners)
+    {
         ArgumentNullException.ThrowIfNull(runners);
 
         Dictionary<ScenarioKind, IScenarioRunner> registeredRunners = [];
 
-        foreach (IScenarioRunner runner in runners.Where(r => r is not null)) {
-            foreach (ScenarioKind scenario in runner.SupportedScenarios) {
-                if (!registeredRunners.TryAdd(scenario, runner)) {
+        foreach (IScenarioRunner runner in runners.Where(r => r is not null))
+        {
+            foreach (ScenarioKind scenario in runner.SupportedScenarios)
+            {
+                if (!registeredRunners.TryAdd(scenario, runner))
+                {
                     throw new InvalidOperationException(
                         $"Multiple runners are registered for scenario "
                             + $"'{scenario}'.");
@@ -55,8 +60,10 @@ internal sealed class ScenarioRunnerProvider {
     /// <exception cref="NotSupportedException">
     /// No runner supports <paramref name="scenario"/>.
     /// </exception>
-    public IScenarioRunner GetRunner(ScenarioKind scenario) {
-        if (_runners.TryGetValue(scenario, out IScenarioRunner? runner)) {
+    public IScenarioRunner GetRunner(ScenarioKind scenario)
+    {
+        if (_runners.TryGetValue(scenario, out IScenarioRunner? runner))
+        {
             return runner;
         }
 

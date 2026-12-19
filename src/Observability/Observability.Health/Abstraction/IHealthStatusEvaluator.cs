@@ -4,7 +4,8 @@ namespace Observability.Health.Abstraction;
 /// Defines an operation for aggregating health statuses into one overall
 /// health status.
 /// </summary>
-public interface IHealthStatusEvaluator {
+public interface IHealthStatusEvaluator
+{
     /// <summary>
     /// Evaluates a collection of health statuses and returns their aggregate
     /// status.

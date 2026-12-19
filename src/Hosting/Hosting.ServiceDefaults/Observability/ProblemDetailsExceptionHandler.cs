@@ -10,23 +10,27 @@ using Microsoft.AspNetCore.Http;
 /// <param name="problemDetailsService">
 /// The service used to write standardized ProblemDetails payloads.
 /// </param>
-public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler {
+public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
+{
     /// <inheritdoc />
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(httpContext);
         ArgumentNullException.ThrowIfNull(exception);
 
-        if (exception is OperationCanceledException) {
+        if (exception is OperationCanceledException)
+        {
             httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
             return true;
         }
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
 
-        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext {
+        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        {
             HttpContext = httpContext,
             Exception = exception,
             ProblemDetails = {

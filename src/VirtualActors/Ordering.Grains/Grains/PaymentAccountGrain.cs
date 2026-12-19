@@ -4,8 +4,8 @@ using Ordering.Grains.Contracts;
 using Ordering.Grains.Grains.Abstraction;
 using Ordering.Grains.State;
 using Orleans;
-using Workbench.Contracts.Payments;
 using Orleans.Runtime;
+using Workbench.Contracts.Payments;
 
 /// <summary>
 /// Simulates payment authorization for one customer or payment-account
@@ -16,7 +16,8 @@ using Orleans.Runtime;
 /// with the same key returns the previously persisted result, independent of the
 /// newly supplied simulation flag.
 /// </remarks>
-public sealed class PaymentAccountGrain : Grain, IPaymentAccountGrain {
+public sealed class PaymentAccountGrain : Grain, IPaymentAccountGrain
+{
     /// <summary>
     /// Identifies the persisted payment-account state within the grain
     /// activation.
@@ -40,7 +41,8 @@ public sealed class PaymentAccountGrain : Grain, IPaymentAccountGrain {
     /// <param name="state">The persistent payment-account state accessor.</param>
     public PaymentAccountGrain(
         [PersistentState(StateName, StorageProviderName)]
-        IPersistentState<PaymentAccountState> state) {
+        IPersistentState<PaymentAccountState> state)
+    {
         _state = state;
     }
 
@@ -54,10 +56,12 @@ public sealed class PaymentAccountGrain : Grain, IPaymentAccountGrain {
         Guid paymentId,
         Guid orderId,
         string idempotencyKey,
-        bool simulateFailure) {
+        bool simulateFailure)
+    {
         if (_state.State.Authorizations.TryGetValue(
             idempotencyKey,
-            out PaymentAuthorizationResult? existing)) {
+            out PaymentAuthorizationResult? existing))
+        {
             return existing;
         }
 

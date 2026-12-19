@@ -11,7 +11,8 @@ using System.ComponentModel.DataAnnotations;
 /// Validation attributes define the input limits enforced by participating
 /// ASP.NET Core applications.
 /// </remarks>
-public sealed record RunScenarioRequest {
+public sealed record RunScenarioRequest
+{
     /// <summary>
     /// Gets or sets the scenario to execute.
     /// </summary>

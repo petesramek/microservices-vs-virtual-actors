@@ -8,7 +8,8 @@ using Orders.Api.Models;
 /// Configures the Entity Framework Core mapping for <see cref="OrderRecord"/>.
 /// </summary>
 internal sealed class OrderRecordEntityConfiguration
-    : IEntityTypeConfiguration<OrderRecord> {
+    : IEntityTypeConfiguration<OrderRecord>
+{
     /// <summary>
     /// Defines the maximum length of customer and product identifiers.
     /// </summary>
@@ -39,7 +40,8 @@ internal sealed class OrderRecordEntityConfiguration
     /// <exception cref="ArgumentNullException">
     /// <paramref name="builder"/> is <see langword="null"/>.
     /// </exception>
-    public void Configure(EntityTypeBuilder<OrderRecord> builder) {
+    public void Configure(EntityTypeBuilder<OrderRecord> builder)
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.HasKey(static order => order.OrderId);
@@ -65,7 +67,8 @@ internal sealed class OrderRecordEntityConfiguration
             .HasMaxLength(ReasonMaximumLength);
 
         builder
-            .HasIndex(static order => new {
+            .HasIndex(static order => new
+            {
                 order.RunId,
                 order.CustomerId,
                 order.IdempotencyKey,

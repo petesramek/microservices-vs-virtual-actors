@@ -8,7 +8,8 @@ using Observability.Health.Abstraction;
 /// Provides dependency-injection registration extensions for health-status
 /// evaluation services.
 /// </summary>
-public static class HealthServiceCollectionExtensions {
+public static class HealthServiceCollectionExtensions
+{
     /// <summary>
     /// Registers the default health-status evaluator as a singleton service.
     /// </summary>
@@ -25,7 +26,8 @@ public static class HealthServiceCollectionExtensions {
     /// <paramref name="services"/> is <see langword="null"/>.
     /// </exception>
     public static IServiceCollection AddHealthStatusEvaluator(
-        this IServiceCollection services) {
+        this IServiceCollection services)
+    {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IHealthStatusEvaluator, HealthStatusEvaluator>();

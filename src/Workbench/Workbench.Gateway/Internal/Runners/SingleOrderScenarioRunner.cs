@@ -11,7 +11,8 @@ using Workbench.Gateway.Internal.Runners.Abstraction;
 /// <summary>
 /// Executes scenarios that submit one logical order.
 /// </summary>
-internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
+internal sealed class SingleOrderScenarioRunner : ScenarioRunner
+{
     /// <summary>
     /// Identifies the normalized payment-timeout outcome.
     /// </summary>
@@ -42,22 +43,27 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
     /// <summary>
     /// Applies deterministic setup values for a single-order scenario.
     /// </summary>
-    protected override RunScenarioRequest PrepareRequest(RunScenarioRequest request) {
-        return request.Scenario switch {
-            ScenarioKind.InsufficientInventory => request with {
+    protected override RunScenarioRequest PrepareRequest(RunScenarioRequest request)
+    {
+        return request.Scenario switch
+        {
+            ScenarioKind.InsufficientInventory => request with
+            {
                 InitialStock = Math.Min(
                     request.InitialStock,
                     Math.Max(0, request.Quantity - 1)),
                 SimulatePaymentFailure = false,
             },
             ScenarioKind.PaymentFailureCompensation
-                or ScenarioKind.PaymentTimeoutAfterReservation => request with {
+                or ScenarioKind.PaymentTimeoutAfterReservation => request with
+                {
                     InitialStock = Math.Max(
                         request.InitialStock,
                         request.Quantity),
                     SimulatePaymentFailure = true,
                 },
-            ScenarioKind.SuccessfulOrder => request with {
+            ScenarioKind.SuccessfulOrder => request with
+            {
                 InitialStock = Math.Max(
                     request.InitialStock,
                     request.Quantity),
@@ -67,7 +73,8 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
         };
     }
 
-    protected override async Task<OrderResponse[]> SubmitOrdersAsync(IServiceClient serviceClient, RunScenarioRequest request, CancellationToken cancellationToken) {
+    protected override async Task<OrderResponse[]> SubmitOrdersAsync(IServiceClient serviceClient, RunScenarioRequest request, CancellationToken cancellationToken)
+    {
         OrderResponse order = await serviceClient
             .PlaceOrderAsync(request, cancellationToken)
             .ConfigureAwait(false);
@@ -76,7 +83,8 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
     }
 
     /// <inheridoc />
-    protected override ScenarioExecutionResult CreateResult(IServiceClient serviceClient, RunScenarioRequest request, IReadOnlyList<OrderResponse> responses, InventoryResponse inventory, long elapsedMilliseconds) {
+    protected override ScenarioExecutionResult CreateResult(IServiceClient serviceClient, RunScenarioRequest request, IReadOnlyList<OrderResponse> responses, InventoryResponse inventory, long elapsedMilliseconds)
+    {
         var order = responses[0];
         var isPaymentFailure = request.Scenario == ScenarioKind.PaymentTimeoutAfterReservation;
 
@@ -104,8 +112,10 @@ internal sealed class SingleOrderScenarioRunner : ScenarioRunner {
     private static IReadOnlyList<ScenarioEvent> CreatePaymentTimeoutTimeline(
         ServiceArchitecture architecture,
         RunScenarioRequest request,
-        InventoryResponse inventory) {
-        if (architecture == ServiceArchitecture.VirtualActors) {
+        InventoryResponse inventory)
+    {
+        if (architecture == ServiceArchitecture.VirtualActors)
+        {
             return [
                 new ScenarioEvent("Ordering.Api", "Received order request."),
                 new ScenarioEvent("OrderGrain", "Started order workflow."),

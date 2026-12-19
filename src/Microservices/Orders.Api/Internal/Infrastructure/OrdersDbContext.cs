@@ -11,7 +11,8 @@ using Orders.Api.Models;
 /// </param>
 public sealed class OrdersDbContext(
     DbContextOptions<OrdersDbContext> options)
-    : DbContext(options) {
+    : DbContext(options)
+{
     /// <summary>
     /// Gets the persisted order records.
     /// </summary>
@@ -30,7 +31,8 @@ public sealed class OrdersDbContext(
     /// <exception cref="ArgumentNullException">
     /// <paramref name="modelBuilder"/> is <see langword="null"/>.
     /// </exception>
-    protected override void OnModelCreating(ModelBuilder modelBuilder) {
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
         base.OnModelCreating(modelBuilder);

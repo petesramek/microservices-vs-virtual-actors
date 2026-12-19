@@ -5,7 +5,8 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Defines source-generated error log messages for scenario execution.
 /// </summary>
-internal static partial class LogError {
+internal static partial class LogError
+{
     /// <summary>
     /// Defines the log level used by all messages in this class.
     /// </summary>

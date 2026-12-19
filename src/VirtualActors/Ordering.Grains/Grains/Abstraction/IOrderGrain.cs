@@ -12,7 +12,8 @@ using Orleans;
 /// should remain stable when the interface or its methods are refactored.
 /// </remarks>
 [Alias($"Ordering.Grains.Grains.Abstraction.IOrderGrain")]
-public interface IOrderGrain : IGrainWithGuidKey {
+public interface IOrderGrain : IGrainWithGuidKey
+{
     /// <summary>
     /// Places an order whose state and related state are scoped to a scenario
     /// run.

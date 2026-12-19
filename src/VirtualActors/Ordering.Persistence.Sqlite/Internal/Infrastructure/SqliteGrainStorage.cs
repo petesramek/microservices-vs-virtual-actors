@@ -22,7 +22,8 @@ using System.Globalization;
 /// </remarks>
 internal sealed class SqliteGrainStorage :
     IGrainStorage,
-    ILifecycleParticipant<ISiloLifecycle> {
+    ILifecycleParticipant<ISiloLifecycle>
+{
     /// <summary>
     /// Identifies a grain-state write operation in conflict diagnostics.
     /// </summary>
@@ -103,7 +104,8 @@ internal sealed class SqliteGrainStorage :
         IOptions<ClusterOptions> clusterOptions,
         IDbContextFactory<GrainStateDbContext> dbContextFactory,
         IGrainStorageSerializer serializer,
-        ILogger<SqliteGrainStorage> logger) {
+        ILogger<SqliteGrainStorage> logger)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(storageName);
         ArgumentNullException.ThrowIfNull(clusterOptions);
         ArgumentNullException.ThrowIfNull(dbContextFactory);
@@ -121,7 +123,8 @@ internal sealed class SqliteGrainStorage :
     public async Task ReadStateAsync<T>(
         string stateName,
         GrainId grainId,
-        IGrainState<T> grainState) {
+        IGrainState<T> grainState)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(stateName);
         ArgumentNullException.ThrowIfNull(grainState);
 
@@ -129,14 +132,16 @@ internal sealed class SqliteGrainStorage :
             .CreateDbContextAsync()
             .ConfigureAwait(false);
 
-        await using (context.ConfigureAwait(false)) {
+        await using (context.ConfigureAwait(false))
+        {
             GrainStateEntity? entity = await FindStateAsync(
                 context,
                 stateName,
                 grainId)
                 .ConfigureAwait(false);
 
-            if (entity is null) {
+            if (entity is null)
+            {
                 grainState.ETag = null!;
                 grainState.RecordExists = false;
                 return;
@@ -152,7 +157,8 @@ internal sealed class SqliteGrainStorage :
     public async Task WriteStateAsync<T>(
         string stateName,
         GrainId grainId,
-        IGrainState<T> grainState) {
+        IGrainState<T> grainState)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(stateName);
         ArgumentNullException.ThrowIfNull(grainState);
 
@@ -160,12 +166,14 @@ internal sealed class SqliteGrainStorage :
             .WaitAsync()
             .ConfigureAwait(false);
 
-        try {
+        try
+        {
             GrainStateDbContext context = await _dbContextFactory
                 .CreateDbContextAsync()
                 .ConfigureAwait(false);
 
-            await using (context.ConfigureAwait(false)) {
+            await using (context.ConfigureAwait(false))
+            {
                 GrainStateEntity? entity = await FindStateAsync(
                 context,
                 stateName,
@@ -175,7 +183,8 @@ internal sealed class SqliteGrainStorage :
                     .Serialize(grainState.State)
                     .ToArray();
 
-                if (entity is null) {
+                if (entity is null)
+                {
                     await InsertStateAsync(
                         context,
                         stateName,
@@ -197,11 +206,14 @@ internal sealed class SqliteGrainStorage :
                 entity.Version++;
                 entity.ModifiedUtc = DateTimeOffset.UtcNow;
 
-                try {
+                try
+                {
                     await context
                         .SaveChangesAsync()
                         .ConfigureAwait(false);
-                } catch (DbUpdateConcurrencyException exception) {
+                }
+                catch (DbUpdateConcurrencyException exception)
+                {
                     throw CreateInconsistentStateException(
                         grainId,
                         storedETag,
@@ -213,7 +225,9 @@ internal sealed class SqliteGrainStorage :
                 grainState.ETag = FormatVersion(entity.Version);
                 grainState.RecordExists = true;
             }
-        } finally {
+        }
+        finally
+        {
             WriteLock.Release();
         }
     }
@@ -222,7 +236,8 @@ internal sealed class SqliteGrainStorage :
     public async Task ClearStateAsync<T>(
         string stateName,
         GrainId grainId,
-        IGrainState<T> grainState) {
+        IGrainState<T> grainState)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(stateName);
         ArgumentNullException.ThrowIfNull(grainState);
 
@@ -230,18 +245,21 @@ internal sealed class SqliteGrainStorage :
             .WaitAsync()
             .ConfigureAwait(false);
 
-        try {
+        try
+        {
             GrainStateDbContext context = await _dbContextFactory
                 .CreateDbContextAsync()
                 .ConfigureAwait(false);
 
-            await using (context.ConfigureAwait(false)) {
+            await using (context.ConfigureAwait(false))
+            {
                 GrainStateEntity? entity = await FindStateAsync(
                 context,
                 stateName,
                 grainId).ConfigureAwait(false);
 
-                if (entity is null) {
+                if (entity is null)
+                {
                     grainState.ETag = null!;
                     grainState.RecordExists = false;
                     return;
@@ -256,11 +274,14 @@ internal sealed class SqliteGrainStorage :
 
                 context.GrainStates.Remove(entity);
 
-                try {
+                try
+                {
                     await context
                         .SaveChangesAsync()
                         .ConfigureAwait(false);
-                } catch (DbUpdateConcurrencyException exception) {
+                }
+                catch (DbUpdateConcurrencyException exception)
+                {
                     throw CreateInconsistentStateException(
                         grainId,
                         storedETag,
@@ -272,13 +293,16 @@ internal sealed class SqliteGrainStorage :
                 grainState.ETag = null!;
                 grainState.RecordExists = false;
             }
-        } finally {
+        }
+        finally
+        {
             WriteLock.Release();
         }
     }
 
     /// <inheritdoc />
-    public void Participate(ISiloLifecycle lifecycle) {
+    public void Participate(ISiloLifecycle lifecycle)
+    {
         ArgumentNullException.ThrowIfNull(lifecycle);
 
         lifecycle.Subscribe(
@@ -295,17 +319,20 @@ internal sealed class SqliteGrainStorage :
     /// The token that cancels silo lifecycle initialization.
     /// </param>
     /// <returns>A task that represents the initialization operation.</returns>
-    private async Task InitializeAsync(CancellationToken cancellationToken) {
+    private async Task InitializeAsync(CancellationToken cancellationToken)
+    {
         await WriteLock
             .WaitAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        try {
+        try
+        {
             GrainStateDbContext context = await _dbContextFactory
                 .CreateDbContextAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            await using (context.ConfigureAwait(false)) {
+            await using (context.ConfigureAwait(false))
+            {
                 await context.Database
                     .MigrateAsync(cancellationToken)
                     .ConfigureAwait(false);
@@ -316,7 +343,9 @@ internal sealed class SqliteGrainStorage :
                     cancellationToken)
                     .ConfigureAwait(false);
             }
-        } finally {
+        }
+        finally
+        {
             WriteLock.Release();
         }
 
@@ -344,13 +373,15 @@ internal sealed class SqliteGrainStorage :
         string stateName,
         GrainId grainId,
         IGrainState<T> grainState,
-        byte[] payload) {
+        byte[] payload)
+    {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrEmpty(stateName);
         ArgumentNullException.ThrowIfNull(grainState);
         ArgumentNullException.ThrowIfNull(payload);
 
-        if (!string.IsNullOrEmpty(grainState.ETag)) {
+        if (!string.IsNullOrEmpty(grainState.ETag))
+        {
             throw CreateInconsistentStateException(
                 grainId,
                 storedETag: null,
@@ -358,7 +389,8 @@ internal sealed class SqliteGrainStorage :
                 WriteOperation);
         }
 
-        var entity = new GrainStateEntity {
+        var entity = new GrainStateEntity
+        {
             ServiceId = _serviceId,
             ProviderName = _storageName,
             StateName = stateName,
@@ -371,15 +403,19 @@ internal sealed class SqliteGrainStorage :
 
         context.GrainStates.Add(entity);
 
-        try {
+        try
+        {
             await context
                 .SaveChangesAsync()
                 .ConfigureAwait(false);
-        } catch (DbUpdateException exception)
-              when (exception.InnerException is SqliteException {
+        }
+        catch (DbUpdateException exception)
+              when (exception.InnerException is SqliteException
+              {
                   SqliteExtendedErrorCode:
                       SqlitePrimaryKeyConstraintErrorCode,
-              }) {
+              })
+        {
             throw CreateInconsistentStateException(
                 grainId,
                 storedETag: null,
@@ -405,7 +441,8 @@ internal sealed class SqliteGrainStorage :
     private Task<GrainStateEntity?> FindStateAsync(
         GrainStateDbContext context,
         string stateName,
-        GrainId grainId) {
+        GrainId grainId)
+    {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrEmpty(stateName);
 
@@ -435,11 +472,13 @@ internal sealed class SqliteGrainStorage :
         string? currentETag,
         string storedETag,
         GrainId grainId,
-        string operation) {
+        string operation)
+    {
         if (!string.Equals(
             currentETag,
             storedETag,
-            StringComparison.Ordinal)) {
+            StringComparison.Ordinal))
+        {
             throw CreateInconsistentStateException(
                 grainId,
                 storedETag,
@@ -464,7 +503,8 @@ internal sealed class SqliteGrainStorage :
         string? storedETag,
         string? currentETag,
         string operation,
-        Exception? innerException = null) {
+        Exception? innerException = null)
+    {
         string message =
             $"Grain state {operation} failed because its ETag is inconsistent. "
             + string.Create(CultureInfo.InvariantCulture, $"GrainId={grainId}.");
@@ -486,7 +526,8 @@ internal sealed class SqliteGrainStorage :
     /// </summary>
     /// <param name="version">The persisted provider version.</param>
     /// <returns>The invariant string representation of the version.</returns>
-    private static string FormatVersion(int version) {
+    private static string FormatVersion(int version)
+    {
         return version.ToString(CultureInfo.InvariantCulture);
     }
 }

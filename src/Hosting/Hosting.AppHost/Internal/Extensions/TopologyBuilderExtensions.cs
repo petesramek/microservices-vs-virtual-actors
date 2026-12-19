@@ -8,7 +8,8 @@ using Hosting.AppHost.Internal.Observability.Topology;
 /// Provides builder extensions for publishing the Workbench observability
 /// topology.
 /// </summary>
-internal static class TopologyBuilderExtensions {
+internal static class TopologyBuilderExtensions
+{
     /// <summary>
     /// Publishes service nodes, storage nodes, dependency edges, and visual
     /// groups for Workbench observability.
@@ -26,7 +27,8 @@ internal static class TopologyBuilderExtensions {
         this IDistributedApplicationBuilder builder,
         WorkbenchServices workbench,
         Microservices microservices,
-        VirtualActorServices virtualActors) {
+        VirtualActorServices virtualActors)
+    {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(workbench);
         ArgumentNullException.ThrowIfNull(microservices);
@@ -34,7 +36,8 @@ internal static class TopologyBuilderExtensions {
 
         builder.AddTopology(
             workbench.Ui.Resource,
-            topology => {
+            topology =>
+            {
                 AddTopologyNodes(topology, workbench, microservices, virtualActors);
                 AddTopologyDependencies(topology, workbench, microservices, virtualActors);
                 AddTopologyGroups(topology, workbench, microservices, virtualActors);
@@ -47,7 +50,8 @@ internal static class TopologyBuilderExtensions {
         TopologyBuilder topology,
         WorkbenchServices workbench,
         Microservices microservices,
-        VirtualActorServices virtualActors) {
+        VirtualActorServices virtualActors)
+    {
         topology
             .AddService(workbench.Ui.Resource, TopologyIds.ServiceLabels.WorkbenchUi)
             .AddService(workbench.Gateway.Resource, TopologyIds.ServiceLabels.WorkbenchGateway)
@@ -82,7 +86,8 @@ internal static class TopologyBuilderExtensions {
         TopologyBuilder topology,
         WorkbenchServices workbench,
         Microservices microservices,
-        VirtualActorServices virtualActors) {
+        VirtualActorServices virtualActors)
+    {
         topology
             .AddDependency(workbench.Ui.Resource, workbench.Gateway.Resource)
             .AddDependency(workbench.Gateway.Resource, microservices.OrdersApi.Resource)
@@ -112,7 +117,8 @@ internal static class TopologyBuilderExtensions {
         TopologyBuilder topology,
         WorkbenchServices workbench,
         Microservices microservices,
-        VirtualActorServices virtualActors) {
+        VirtualActorServices virtualActors)
+    {
         topology
             .AddGroup(
                 TopologyIds.Groups.WorkbenchId,

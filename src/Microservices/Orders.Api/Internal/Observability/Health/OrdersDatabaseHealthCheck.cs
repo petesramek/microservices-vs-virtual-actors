@@ -18,7 +18,8 @@ using Orders.Api.Internal.Infrastructure;
 /// </param>
 internal sealed class OrdersDatabaseHealthCheck(
     IServiceScopeFactory serviceScopeFactory)
-    : IHealthCheck {
+    : IHealthCheck
+{
     /// <summary>
     /// Runs the orders database connectivity check.
     /// </summary>
@@ -42,14 +43,16 @@ internal sealed class OrdersDatabaseHealthCheck(
     /// </exception>
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(context);
 
         using IServiceScope scope = serviceScopeFactory.CreateScope();
         OrdersDbContext dbContext = scope.ServiceProvider
             .GetRequiredService<OrdersDbContext>();
 
-        try {
+        try
+        {
             bool canConnect = await dbContext.Database
                 .CanConnectAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -59,10 +62,14 @@ internal sealed class OrdersDatabaseHealthCheck(
                     "The Orders database is available.")
                 : HealthCheckResult.Unhealthy(
                     "The Orders database is unavailable.");
-        } catch (OperationCanceledException)
-              when (cancellationToken.IsCancellationRequested) {
+        }
+        catch (OperationCanceledException)
+              when (cancellationToken.IsCancellationRequested)
+        {
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             return HealthCheckResult.Unhealthy(
                 "The Orders database health check failed.",
                 exception);

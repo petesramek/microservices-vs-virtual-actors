@@ -10,7 +10,8 @@ using System.Collections.ObjectModel;
 /// and presentation. The supplied collections are copied during construction
 /// so later changes to the source collections do not affect the snapshot.
 /// </remarks>
-public sealed record TopologySnapshot {
+public sealed record TopologySnapshot
+{
     /// <summary>
     /// Initializes a new instance of the <see cref="TopologySnapshot"/> class.
     /// </summary>
@@ -34,7 +35,8 @@ public sealed record TopologySnapshot {
         DateTimeOffset generatedAtUtc,
         IReadOnlyList<TopologyNodeSnapshot> nodes,
         IReadOnlyList<TopologyEdgeSnapshot> edges,
-        IReadOnlyList<TopologyGroupSnapshot> groups) {
+        IReadOnlyList<TopologyGroupSnapshot> groups)
+    {
         ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(edges);
         ArgumentNullException.ThrowIfNull(groups);
@@ -71,7 +73,8 @@ public sealed record TopologySnapshot {
     /// <typeparam name="T">The snapshot element type.</typeparam>
     /// <param name="items">The source items to copy.</param>
     /// <returns>An ordered, read-only copy of <paramref name="items"/>.</returns>
-    private static ReadOnlyCollection<T> Snapshot<T>(IReadOnlyList<T> items) {
+    private static ReadOnlyCollection<T> Snapshot<T>(IReadOnlyList<T> items)
+    {
         return new ReadOnlyCollection<T>(items.ToArray());
     }
 }

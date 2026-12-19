@@ -3,7 +3,8 @@ namespace Workbench.Ui.Internal.Observability.Topology;
 /// <summary>
 /// Defines configuration used to load the workbench topology.
 /// </summary>
-internal sealed class TopologyOptions {
+internal sealed class TopologyOptions
+{
     /// <summary>
     /// The configuration section name.
     /// </summary>

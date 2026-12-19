@@ -15,7 +15,8 @@ internal sealed class SystemHealthService(
     TopologyDefinitionProvider topologyDefinitionProvider,
     ServiceHealthProbe serviceHealthProbe,
     TopologySnapshotBuilder snapshotBuilder,
-    TimeProvider timeProvider) {
+    TimeProvider timeProvider)
+{
     /// <summary>
     /// Collects current service observations and creates a topology snapshot
     /// containing evaluated node, dependency, and group health.
@@ -30,7 +31,8 @@ internal sealed class SystemHealthService(
     /// <paramref name="cancellationToken"/> is canceled.
     /// </exception>
     public async Task<SystemHealthPollResult> GetSnapshotAsync(
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default)
+    {
         TopologyDefinition definition =
             topologyDefinitionProvider.Definition;
         DateTimeOffset generatedAtUtc = timeProvider.GetUtcNow();
@@ -48,15 +50,18 @@ internal sealed class SystemHealthService(
             generatedAtUtc);
         List<HealthProbeFailure> failures = [];
 
-        foreach (ServiceProbeResult service in services.Values) {
-            if (service.Availability.ProbeError is string availabilityError) {
+        foreach (ServiceProbeResult service in services.Values)
+        {
+            if (service.Availability.ProbeError is string availabilityError)
+            {
                 failures.Add(new HealthProbeFailure(
                     service.NodeId,
                     "liveness",
                     availabilityError));
             }
 
-            if (service.Health.ProbeError is string healthError) {
+            if (service.Health.ProbeError is string healthError)
+            {
                 failures.Add(new HealthProbeFailure(
                     service.NodeId,
                     "health",
@@ -64,14 +69,16 @@ internal sealed class SystemHealthService(
             }
         }
 
-        foreach (TopologyNodeDefinition node in definition.Nodes) {
+        foreach (TopologyNodeDefinition node in definition.Nodes)
+        {
             if (node.HealthSource is null
                 || !services.TryGetValue(
                     node.HealthSource.ProviderNodeId,
                     out ServiceProbeResult? provider)
                 || provider.Health.ProbeError is not null
                 || provider.Health.Entries.ContainsKey(
-                    node.HealthSource.EntryKey)) {
+                    node.HealthSource.EntryKey))
+            {
                 continue;
             }
 

@@ -7,7 +7,8 @@ using Xunit;
 /// <summary>
 /// Provides an in-process Orleans cluster for virtual actor tests.
 /// </summary>
-public sealed class OrleansClusterFixture : IAsyncLifetime {
+public sealed class OrleansClusterFixture : IAsyncLifetime
+{
     private const string StorageProviderName = "OrderingStorage";
 
     /// <summary>
@@ -16,10 +17,12 @@ public sealed class OrleansClusterFixture : IAsyncLifetime {
     public InProcessTestCluster Cluster { get; private set; } = null!;
 
     /// <inheritdoc />
-    public async Task InitializeAsync() {
+    public async Task InitializeAsync()
+    {
         var builder = new InProcessTestClusterBuilder();
 
-        builder.ConfigureSilo((_, siloBuilder) => {
+        builder.ConfigureSilo((_, siloBuilder) =>
+        {
             // Match the named provider used by the grains while keeping tests isolated.
             siloBuilder.AddMemoryGrainStorage(StorageProviderName);
         });
@@ -32,7 +35,8 @@ public sealed class OrleansClusterFixture : IAsyncLifetime {
     }
 
     /// <inheritdoc />
-    public async Task DisposeAsync() {
+    public async Task DisposeAsync()
+    {
         await Cluster
             .DisposeAsync()
             .ConfigureAwait(false);

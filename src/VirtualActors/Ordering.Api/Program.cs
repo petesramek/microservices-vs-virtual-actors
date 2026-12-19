@@ -4,13 +4,16 @@ using Hosting.ServiceDefaults.Extensions;
 using Ordering.Api.Internal.Extensions;
 using Ordering.Api.Internal.Observability.Logging;
 
-internal sealed class Program {
-    private static async Task Main(string[] args) {
+internal sealed class Program
+{
+    private static async Task Main(string[] args)
+    {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
         builder.AddServiceDefaults();
 
-        builder.UseOrleansClient(clientBuilder => {
+        builder.UseOrleansClient(clientBuilder =>
+        {
             clientBuilder
                 .UseLocalhostClustering()
                 .AddActivityPropagation();
@@ -20,17 +23,20 @@ internal sealed class Program {
 
         WebApplication app = builder.Build();
 
-        app.Use(async (context, next) => {
+        app.Use(async (context, next) =>
+        {
             string? correlationId =
                 context.Request.Headers["X-Correlation-ID"].FirstOrDefault();
 
-            if (string.IsNullOrWhiteSpace(correlationId)) {
+            if (string.IsNullOrWhiteSpace(correlationId))
+            {
                 await next().ConfigureAwait(false);
                 return;
             }
 
             using IDisposable? scope = app.Logger.BeginScope(
-                new Dictionary<string, object>(StringComparer.Ordinal) {
+                new Dictionary<string, object>(StringComparer.Ordinal)
+                {
                     ["CorrelationId"] = correlationId,
                 });
 

@@ -11,13 +11,16 @@ using Xunit;
 /// <summary>
 /// Tests for the microservice-style order workflow through Orders.Api.
 /// </summary>
-public sealed class OrdersApiWorkflowTests {
+public sealed class OrdersApiWorkflowTests
+{
     [Fact]
-    public async Task OrdersApiCompletesSuccessfulOrder() {
+    public async Task OrdersApiCompletesSuccessfulOrder()
+    {
         await using var factory = new OrdersApiFactory();
         using HttpClient client = factory.CreateClient();
         Guid runId = Guid.NewGuid();
-        var request = new RunScenarioRequest {
+        var request = new RunScenarioRequest
+        {
             RunId = runId,
             ProductId = "product-001",
             Quantity = 2,
@@ -35,11 +38,13 @@ public sealed class OrdersApiWorkflowTests {
     }
 
     [Fact]
-    public async Task OrdersApiRejectsOrderWhenInventoryIsInsufficient() {
+    public async Task OrdersApiRejectsOrderWhenInventoryIsInsufficient()
+    {
         await using var factory = new OrdersApiFactory();
         using HttpClient client = factory.CreateClient();
         Guid runId = Guid.NewGuid();
-        var request = new RunScenarioRequest {
+        var request = new RunScenarioRequest
+        {
             RunId = runId,
             ProductId = "product-001",
             Quantity = 2,
@@ -58,11 +63,13 @@ public sealed class OrdersApiWorkflowTests {
     }
 
     [Fact]
-    public async Task OrdersApiReleasesInventoryWhenPaymentFails() {
+    public async Task OrdersApiReleasesInventoryWhenPaymentFails()
+    {
         await using var factory = new OrdersApiFactory();
         using HttpClient client = factory.CreateClient();
         Guid runId = Guid.NewGuid();
-        var request = new RunScenarioRequest {
+        var request = new RunScenarioRequest
+        {
             RunId = runId,
             ProductId = "product-001",
             Quantity = 2,
@@ -82,14 +89,16 @@ public sealed class OrdersApiWorkflowTests {
     }
 
     [Fact]
-    public async Task OrdersApiDoesNotOverReserveInventoryForConcurrentOrders() {
+    public async Task OrdersApiDoesNotOverReserveInventoryForConcurrentOrders()
+    {
         await using var factory = new OrdersApiFactory();
         using HttpClient client = factory.CreateClient();
         Guid runId = Guid.NewGuid();
         await InitializeInventoryAsync(factory, runId, "product-001", 3);
 
         Task<OrderResponse>[] tasks = Enumerable.Range(1, 10)
-            .Select(index => PlaceOrderAsync(client, new RunScenarioRequest {
+            .Select(index => PlaceOrderAsync(client, new RunScenarioRequest
+            {
                 RunId = runId,
                 OrderId = Guid.NewGuid(),
                 ProductId = "product-001",
@@ -110,11 +119,13 @@ public sealed class OrdersApiWorkflowTests {
     }
 
     [Fact]
-    public async Task OrdersApiReturnsExistingOrderForDuplicateIdempotencyKey() {
+    public async Task OrdersApiReturnsExistingOrderForDuplicateIdempotencyKey()
+    {
         await using var factory = new OrdersApiFactory();
         using HttpClient client = factory.CreateClient();
         Guid runId = Guid.NewGuid();
-        var request = new RunScenarioRequest {
+        var request = new RunScenarioRequest
+        {
             RunId = runId,
             OrderId = Guid.NewGuid(),
             ProductId = "product-001",
@@ -135,21 +146,24 @@ public sealed class OrdersApiWorkflowTests {
     }
 
     [Fact]
-    public async Task SameIdempotencyKeyIsIndependentAcrossCustomersWithinOneRun() {
+    public async Task SameIdempotencyKeyIsIndependentAcrossCustomersWithinOneRun()
+    {
         await using var factory = new OrdersApiFactory();
         using HttpClient client = factory.CreateClient();
         Guid runId = Guid.NewGuid();
         await InitializeInventoryAsync(factory, runId, "product-001", 10);
 
         OrderResponse[] results = await Task.WhenAll(
-            PlaceOrderAsync(client, new RunScenarioRequest {
+            PlaceOrderAsync(client, new RunScenarioRequest
+            {
                 RunId = runId,
                 CustomerId = "customer-001",
                 ProductId = "product-001",
                 Quantity = 2,
                 IdempotencyKey = "shared-key",
             }),
-            PlaceOrderAsync(client, new RunScenarioRequest {
+            PlaceOrderAsync(client, new RunScenarioRequest
+            {
                 RunId = runId,
                 CustomerId = "customer-002",
                 ProductId = "product-001",
@@ -167,7 +181,8 @@ public sealed class OrdersApiWorkflowTests {
     }
 
     [Fact]
-    public async Task ConcurrentRunsKeepInventoryIndependentForTheSameProduct() {
+    public async Task ConcurrentRunsKeepInventoryIndependentForTheSameProduct()
+    {
         await using var factory = new OrdersApiFactory();
         using HttpClient client = factory.CreateClient();
         Guid firstRunId = Guid.NewGuid();
@@ -176,12 +191,14 @@ public sealed class OrdersApiWorkflowTests {
         await InitializeInventoryAsync(factory, secondRunId, "product-001", 10);
 
         OrderResponse[] results = await Task.WhenAll(
-            PlaceOrderAsync(client, new RunScenarioRequest {
+            PlaceOrderAsync(client, new RunScenarioRequest
+            {
                 RunId = firstRunId,
                 ProductId = "product-001",
                 Quantity = 2,
             }),
-            PlaceOrderAsync(client, new RunScenarioRequest {
+            PlaceOrderAsync(client, new RunScenarioRequest
+            {
                 RunId = secondRunId,
                 ProductId = "product-001",
                 Quantity = 2,
@@ -206,13 +223,15 @@ public sealed class OrdersApiWorkflowTests {
         OrdersApiFactory factory,
         Guid runId,
         string productId,
-        int quantity) {
+        int quantity)
+    {
         return factory.InventoryClient.InitializeAsync(
             new InitializeInventoryRequest(runId, productId, quantity),
             CancellationToken.None);
     }
 
-    private static async Task<OrderResponse> PlaceOrderAsync(HttpClient client, RunScenarioRequest request) {
+    private static async Task<OrderResponse> PlaceOrderAsync(HttpClient client, RunScenarioRequest request)
+    {
         HttpResponseMessage response = await client.PostAsJsonAsync($"/api/orders", request).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<OrderResponse>().ConfigureAwait(false))!;

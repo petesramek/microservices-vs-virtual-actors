@@ -6,7 +6,8 @@ using Aspire.Hosting.ApplicationModel;
 /// <summary>
 /// Adds visual-only parent resources for grouping Aspire resources.
 /// </summary>
-internal static class VisualGroupResourceExtensions {
+internal static class VisualGroupResourceExtensions
+{
     /// <summary>
     /// Adds a group resource and assigns the supplied resources to it as children.
     /// </summary>
@@ -34,13 +35,15 @@ internal static class VisualGroupResourceExtensions {
         string name,
         string displayName,
         params IResourceBuilder<TResource>[] children)
-        where TResource : IResource {
+        where TResource : IResource
+    {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentNullException.ThrowIfNull(children);
 
-        if (children.Length == 0) {
+        if (children.Length == 0)
+        {
             throw new ArgumentException(
                 "A resource group must contain at least one child resource.",
                 nameof(children));
@@ -49,7 +52,8 @@ internal static class VisualGroupResourceExtensions {
         var resource = new VisualGroupResource(name, displayName);
         IResourceBuilder<VisualGroupResource> groupBuilder = builder
             .AddResource(resource)
-            .WithInitialState(new CustomResourceSnapshot {
+            .WithInitialState(new CustomResourceSnapshot
+            {
                 ResourceType = displayName,
                 State = "Group",
                 Properties = [
@@ -60,7 +64,8 @@ internal static class VisualGroupResourceExtensions {
             })
             .ExcludeFromManifest();
 
-        foreach (IResourceBuilder<TResource> child in children) {
+        foreach (IResourceBuilder<TResource> child in children)
+        {
             child.WithParentRelationship(resource);
         }
 

@@ -12,7 +12,8 @@ using Orleans.Runtime.Hosting;
 /// Provides registration methods for SQLite-backed Orleans grain-state
 /// persistence and its connectivity health check.
 /// </summary>
-public static class SiloBuilderExtensions {
+public static class SiloBuilderExtensions
+{
     /// <summary>
     /// Defines the default name of the SQLite grain-storage health check.
     /// </summary>
@@ -70,7 +71,8 @@ public static class SiloBuilderExtensions {
     public static ISiloBuilder AddSqliteGrainStorage(
         this ISiloBuilder siloBuilder,
         string storageProviderName,
-        string connectionString) {
+        string connectionString)
+    {
         ArgumentNullException.ThrowIfNull(siloBuilder);
         ArgumentException.ThrowIfNullOrWhiteSpace(storageProviderName);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
@@ -129,7 +131,8 @@ public static class SiloBuilderExtensions {
     public static ISiloBuilder AddSqliteGrainStorageHealthCheck(
         this ISiloBuilder siloBuilder,
         string? healthCheckName = null,
-        TimeSpan? timeout = null) {
+        TimeSpan? timeout = null)
+    {
         ArgumentNullException.ThrowIfNull(siloBuilder);
 
         string resolvedHealthCheckName =
@@ -140,7 +143,8 @@ public static class SiloBuilderExtensions {
 
         TimeSpan resolvedTimeout =
             timeout ?? DefaultHealthCheckTimeout;
-        if (resolvedTimeout <= TimeSpan.Zero) {
+        if (resolvedTimeout <= TimeSpan.Zero)
+        {
             throw new ArgumentOutOfRangeException(
                 nameof(timeout),
                 timeout,

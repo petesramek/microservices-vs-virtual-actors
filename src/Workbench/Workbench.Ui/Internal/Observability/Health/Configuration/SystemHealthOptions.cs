@@ -4,7 +4,8 @@ namespace Workbench.Ui.Internal.Observability.Health.Configuration;
 /// Defines the service endpoints used to collect system availability and health
 /// observations.
 /// </summary>
-internal sealed class SystemHealthOptions {
+internal sealed class SystemHealthOptions
+{
     /// <summary>
     /// Identifies the configuration section containing system-health settings.
     /// </summary>

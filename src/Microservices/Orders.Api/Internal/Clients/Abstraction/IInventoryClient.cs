@@ -5,7 +5,8 @@ using Workbench.Contracts.Inventory;
 /// <summary>
 /// Defines operations for communicating with the Inventory API.
 /// </summary>
-public interface IInventoryClient {
+public interface IInventoryClient
+{
     /// <summary>
     /// Initializes inventory for a run without overwriting an existing run.
     /// </summary>

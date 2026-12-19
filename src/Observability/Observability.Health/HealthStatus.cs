@@ -10,7 +10,8 @@ using System.Text.Json.Serialization;
 /// readable and independent of the underlying numeric representation.
 /// </remarks>
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum HealthStatus {
+public enum HealthStatus
+{
     /// <summary>
     /// Indicates that health has not been determined.
     /// </summary>

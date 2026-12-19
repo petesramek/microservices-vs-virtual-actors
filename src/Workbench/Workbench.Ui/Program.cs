@@ -17,7 +17,8 @@ builder.Services
     .AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddHttpClient<ScenarioRunnerClient>(client => {
+builder.Services.AddHttpClient<ScenarioRunnerClient>(client =>
+{
     client.BaseAddress = new Uri(gatewayBaseUrl);
 });
 
@@ -38,7 +39,8 @@ builder.Services.AddSystemHealth(builder.Configuration);
 
 WebApplication app = builder.Build();
 
-if (!app.Environment.IsDevelopment()) {
+if (!app.Environment.IsDevelopment())
+{
     app.UseExceptionHandler("/Error");
 }
 

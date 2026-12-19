@@ -16,7 +16,8 @@ using Workbench.Ui.Internal.Observability.Health.Probing.Results;
 /// Collects availability and detailed health observations from configured
 /// service endpoints.
 /// </summary>
-internal sealed class ServiceHealthProbe {
+internal sealed class ServiceHealthProbe
+{
     /// <summary>
     /// Defines the JSON settings used to read shared health reports.
     /// </summary>
@@ -40,7 +41,8 @@ internal sealed class ServiceHealthProbe {
     /// <param name="options">The configured system-health endpoints.</param>
     public ServiceHealthProbe(
         HttpClient httpClient,
-        IOptions<SystemHealthOptions> options) {
+        IOptions<SystemHealthOptions> options)
+    {
         ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(options);
 
@@ -69,7 +71,8 @@ internal sealed class ServiceHealthProbe {
         ProbeServicesAsync(
             IReadOnlyList<TopologyNodeDefinition> nodeDefinitions,
             DateTimeOffset checkedAtUtc,
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken)
+    {
         Task<ServiceProbeResult>[] tasks = nodeDefinitions
             .Where(static node => node.Kind == TopologyNodeKind.Service)
             .Select(node => ProbeServiceAsync(
@@ -97,7 +100,8 @@ internal sealed class ServiceHealthProbe {
     private async Task<ServiceProbeResult> ProbeServiceAsync(
         string nodeId,
         DateTimeOffset checkedAtUtc,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         Task<AvailabilityProbeResult> availabilityTask =
             ProbeAvailabilityAsync(
                 nodeId,
@@ -127,11 +131,13 @@ internal sealed class ServiceHealthProbe {
     private async Task<AvailabilityProbeResult> ProbeAvailabilityAsync(
         string nodeId,
         DateTimeOffset checkedAtUtc,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         if (!TryGetEndpoint(
                 _options.AliveEndpoints,
                 nodeId,
-                out string? endpoint)) {
+                out string? endpoint))
+        {
             const string error = "The alive endpoint is not configured.";
             return new AvailabilityProbeResult(
                 ResourceAvailability.Unknown,
@@ -140,7 +146,8 @@ internal sealed class ServiceHealthProbe {
                 error);
         }
 
-        try {
+        try
+        {
             using HttpResponseMessage response = await _httpClient
                 .GetAsync(endpoint, cancellationToken)
                 .ConfigureAwait(false);
@@ -156,15 +163,19 @@ internal sealed class ServiceHealthProbe {
                     FormatHttpStatus(
                         "The alive endpoint returned HTTP",
                         response.StatusCode));
-        } catch (OperationCanceledException)
-              when (!cancellationToken.IsCancellationRequested) {
+        }
+        catch (OperationCanceledException)
+              when (!cancellationToken.IsCancellationRequested)
+        {
             const string error = "The alive request timed out.";
             return new AvailabilityProbeResult(
                 ResourceAvailability.Unavailable,
                 checkedAtUtc,
                 error,
                 error);
-        } catch (HttpRequestException) {
+        }
+        catch (HttpRequestException)
+        {
             const string error = "The alive endpoint could not be reached.";
             return new AvailabilityProbeResult(
                 ResourceAvailability.Unavailable,
@@ -185,17 +196,20 @@ internal sealed class ServiceHealthProbe {
     private async Task<HealthProbeResult> ProbeHealthAsync(
         string nodeId,
         DateTimeOffset checkedAtUtc,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         if (!TryGetEndpoint(
                 _options.HealthEndpoints,
                 nodeId,
-                out string? endpoint)) {
+                out string? endpoint))
+        {
             return HealthProbeResult.Unavailable(
                 checkedAtUtc,
                 "The health endpoint is not configured.");
         }
 
-        try {
+        try
+        {
             using HttpResponseMessage response = await _httpClient
                 .GetAsync(endpoint, cancellationToken)
                 .ConfigureAwait(false);
@@ -205,7 +219,8 @@ internal sealed class ServiceHealthProbe {
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            if (report is null) {
+            if (report is null)
+            {
                 return HealthProbeResult.Unavailable(
                     checkedAtUtc,
                     "The health endpoint returned an empty response.");
@@ -228,20 +243,28 @@ internal sealed class ServiceHealthProbe {
                 TimeSpan.FromMilliseconds(report.DurationMilliseconds),
                 response.IsSuccessStatusCode ? null : FormatHttpStatus("The health endpoint returned HTTP", response.StatusCode),
                 entries);
-        } catch (OperationCanceledException)
-              when (!cancellationToken.IsCancellationRequested) {
+        }
+        catch (OperationCanceledException)
+              when (!cancellationToken.IsCancellationRequested)
+        {
             return HealthProbeResult.Unavailable(
                 checkedAtUtc,
                 "The health request timed out.");
-        } catch (HttpRequestException) {
+        }
+        catch (HttpRequestException)
+        {
             return HealthProbeResult.Unavailable(
                 checkedAtUtc,
                 "The health endpoint could not be reached.");
-        } catch (JsonException) {
+        }
+        catch (JsonException)
+        {
             return HealthProbeResult.Unavailable(
                 checkedAtUtc,
                 "The health response could not be parsed.");
-        } catch (NotSupportedException) {
+        }
+        catch (NotSupportedException)
+        {
             return HealthProbeResult.Unavailable(
                 checkedAtUtc,
                 "The health response format is not supported.");
@@ -265,7 +288,8 @@ internal sealed class ServiceHealthProbe {
     private static bool TryGetEndpoint(
         IReadOnlyDictionary<string, string> endpoints,
         string nodeId,
-        out string? endpoint) {
+        out string? endpoint)
+    {
         return endpoints.TryGetValue(nodeId, out endpoint)
             && !string.IsNullOrWhiteSpace(endpoint);
     }
@@ -278,7 +302,8 @@ internal sealed class ServiceHealthProbe {
     /// <returns>The complete status description.</returns>
     private static string FormatHttpStatus(
         string prefix,
-        System.Net.HttpStatusCode statusCode) {
+        System.Net.HttpStatusCode statusCode)
+    {
         return string.Create(
             CultureInfo.InvariantCulture,
             $"{prefix} {(int)statusCode}.");
@@ -288,7 +313,8 @@ internal sealed class ServiceHealthProbe {
     /// Creates JSON settings for shared health-report deserialization.
     /// </summary>
     /// <returns>The configured serializer options.</returns>
-    private static JsonSerializerOptions CreateSerializerOptions() {
+    private static JsonSerializerOptions CreateSerializerOptions()
+    {
         JsonSerializerOptions options =
             new(JsonSerializerDefaults.Web);
         options.Converters.Add(new JsonStringEnumConverter());

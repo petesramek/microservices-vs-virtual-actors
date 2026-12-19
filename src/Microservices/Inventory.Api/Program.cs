@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 /// <summary>
 /// Configures and runs the inventory microservice.
 /// </summary>
-internal sealed class Program {
+internal sealed class Program
+{
     /// <summary>
     /// Configures service defaults, persistence, health checks, middleware, and
     /// inventory endpoints, then runs the web application.
@@ -22,12 +23,14 @@ internal sealed class Program {
     /// <returns>
     /// A task that represents the lifetime of the running web application.
     /// </returns>
-    private static async Task Main(string[] args) {
+    private static async Task Main(string[] args)
+    {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
         builder.AddServiceDefaults();
 
-        builder.Services.AddDbContext<InventoryDbContext>(options => {
+        builder.Services.AddDbContext<InventoryDbContext>(options =>
+        {
             string connectionString =
                 builder.Configuration.GetConnectionString("Default")
                 ?? "Data Source=inventory.db";
@@ -41,18 +44,21 @@ internal sealed class Program {
 
         WebApplication app = builder.Build();
 
-        app.Use(async (context, next) => {
+        app.Use(async (context, next) =>
+        {
             string? correlationId = context.Request
                 .Headers["X-Correlation-ID"]
                 .FirstOrDefault();
 
-            if (string.IsNullOrWhiteSpace(correlationId)) {
+            if (string.IsNullOrWhiteSpace(correlationId))
+            {
                 await next().ConfigureAwait(false);
                 return;
             }
 
             using IDisposable? scope = app.Logger.BeginScope(
-                new Dictionary<string, object>(StringComparer.Ordinal) {
+                new Dictionary<string, object>(StringComparer.Ordinal)
+                {
                     ["CorrelationId"] = correlationId,
                 });
 
@@ -77,22 +83,26 @@ internal sealed class Program {
     /// The application service provider used to resolve the database context.
     /// </param>
     /// <returns>A task that represents the database initialization operation.</returns>
-    private static async Task EnsureDatabaseAsync(IServiceProvider services) {
+    private static async Task EnsureDatabaseAsync(IServiceProvider services)
+    {
         AsyncServiceScope scope = services.CreateAsyncScope();
 
-        await using (scope.ConfigureAwait(false)) {
+        await using (scope.ConfigureAwait(false))
+        {
             InventoryDbContext db = scope.ServiceProvider
                 .GetRequiredService<InventoryDbContext>();
 
             await db.Database.EnsureCreatedAsync().ConfigureAwait(false);
             await db.Database.OpenConnectionAsync().ConfigureAwait(false);
 
-            try {
+            try
+            {
                 var connection = db.Database.GetDbConnection();
                 if (!await SqliteSchemaUtilities.HasColumnAsync(
                     connection,
                     "Items",
-                    "RunId").ConfigureAwait(false)) {
+                    "RunId").ConfigureAwait(false))
+                {
                     await SqliteSchemaUtilities.ExecuteAsync(
                         connection,
                         "CREATE TABLE Items_RunScoped (RunId TEXT NOT NULL, "
@@ -108,7 +118,8 @@ internal sealed class Program {
                 if (!await SqliteSchemaUtilities.HasColumnAsync(
                     connection,
                     "Reservations",
-                    "RunId").ConfigureAwait(false)) {
+                    "RunId").ConfigureAwait(false))
+                {
                     await SqliteSchemaUtilities.ExecuteAsync(
                         connection,
                         "ALTER TABLE Reservations ADD COLUMN RunId TEXT NOT NULL "
@@ -121,7 +132,9 @@ internal sealed class Program {
                     "CREATE INDEX IF NOT EXISTS IX_Reservations_RunId_OrderId "
                         + "ON Reservations (RunId, OrderId);")
                     .ConfigureAwait(false);
-            } finally {
+            }
+            finally
+            {
                 await db.Database.CloseConnectionAsync().ConfigureAwait(false);
             }
         }

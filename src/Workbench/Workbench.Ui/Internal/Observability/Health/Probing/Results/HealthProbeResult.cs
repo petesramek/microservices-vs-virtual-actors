@@ -17,7 +17,8 @@ internal sealed record HealthProbeResult(
     TimeSpan? Duration,
     string? Description,
     IReadOnlyDictionary<string, HealthEntryProbeResult> Entries,
-    string? ProbeError = null) {
+    string? ProbeError = null)
+{
     /// <summary>
     /// Creates an unavailable health result when no usable report can be
     /// collected.
@@ -27,7 +28,8 @@ internal sealed record HealthProbeResult(
     /// <returns>An unknown health result without reported entries.</returns>
     public static HealthProbeResult Unavailable(
         DateTimeOffset checkedAtUtc,
-        string description) {
+        string description)
+    {
         return new HealthProbeResult(
             HealthStatus.Unknown,
             checkedAtUtc,

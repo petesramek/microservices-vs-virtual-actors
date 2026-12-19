@@ -6,7 +6,8 @@ using Hosting.ServiceDefaults.Observability.Configuration;
 /// Contains environment-variable keys and configuration section names used to
 /// configure child project resources.
 /// </summary>
-internal static class AppHostConfigurationKeys {
+internal static class AppHostConfigurationKeys
+{
     /// <summary>Identifies the standard .NET logging configuration section.</summary>
     public const string LoggingSection = "Logging";
 

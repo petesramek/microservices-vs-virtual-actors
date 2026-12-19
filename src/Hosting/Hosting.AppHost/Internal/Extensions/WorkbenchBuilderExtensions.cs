@@ -9,7 +9,8 @@ using Hosting.ServiceDefaults.Extensions;
 /// Provides builder extensions for registering the Workbench gateway and user
 /// interface.
 /// </summary>
-internal static class WorkbenchBuilderExtensions {
+internal static class WorkbenchBuilderExtensions
+{
     /// <summary>
     /// Registers the Workbench gateway and UI and connects them to the
     /// downstream ordering APIs.
@@ -28,7 +29,8 @@ internal static class WorkbenchBuilderExtensions {
     public static WorkbenchServices AddWorkbenchServices(
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<DotnetProjectResource> ordersApi,
-        IResourceBuilder<DotnetProjectResource> orderingApi) {
+        IResourceBuilder<DotnetProjectResource> orderingApi)
+    {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(ordersApi);
         ArgumentNullException.ThrowIfNull(orderingApi);

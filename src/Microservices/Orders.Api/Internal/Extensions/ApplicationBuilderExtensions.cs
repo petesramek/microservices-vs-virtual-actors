@@ -8,7 +8,8 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Provides request-pipeline configuration for the Orders API.
 /// </summary>
-internal static class ApplicationBuilderExtensions {
+internal static class ApplicationBuilderExtensions
+{
     /// <summary>
     /// Adds a logging scope for requests that provide a correlation identifier.
     /// </summary>
@@ -16,18 +17,22 @@ internal static class ApplicationBuilderExtensions {
     /// The web application whose request pipeline is configured.
     /// </param>
     /// <returns>The supplied web application.</returns>
-    internal static WebApplication UseCorrelationLogging(this WebApplication app) {
-        app.Use(async (context, next) => {
+    internal static WebApplication UseCorrelationLogging(this WebApplication app)
+    {
+        app.Use(async (context, next) =>
+        {
             string? correlationId = context.Request.Headers["X-Correlation-ID"]
                 .FirstOrDefault();
 
-            if (string.IsNullOrWhiteSpace(correlationId)) {
+            if (string.IsNullOrWhiteSpace(correlationId))
+            {
                 await next().ConfigureAwait(false);
                 return;
             }
 
             using IDisposable? scope = app.Logger.BeginScope(
-                new Dictionary<string, object>(StringComparer.Ordinal) {
+                new Dictionary<string, object>(StringComparer.Ordinal)
+                {
                     ["CorrelationId"] = correlationId,
                 });
 
@@ -46,17 +51,20 @@ internal static class ApplicationBuilderExtensions {
     /// The web application whose request pipeline is configured.
     /// </param>
     /// <returns>The supplied web application.</returns>
-    internal static WebApplication UseOrderIdempotencyGate(this WebApplication app) {
+    internal static WebApplication UseOrderIdempotencyGate(this WebApplication app)
+    {
         ConcurrentDictionary<string, SemaphoreSlim> orderIdempotencyLocks =
             new(StringComparer.Ordinal);
         JsonSerializerOptions serializerOptions =
             new(JsonSerializerDefaults.Web);
 
-        app.Use(async (context, next) => {
+        app.Use(async (context, next) =>
+        {
             if (!HttpMethods.IsPost(context.Request.Method)
                 || !context.Request.Path.Equals(
                     "/api/orders",
-                    StringComparison.OrdinalIgnoreCase)) {
+                    StringComparison.OrdinalIgnoreCase))
+            {
                 await next().ConfigureAwait(false);
                 return;
             }
@@ -64,18 +72,22 @@ internal static class ApplicationBuilderExtensions {
             context.Request.EnableBuffering();
             RunScenarioRequest? request = null;
 
-            try {
+            try
+            {
                 request = await JsonSerializer
                     .DeserializeAsync<RunScenarioRequest>(
                         context.Request.Body,
                         serializerOptions,
                         context.RequestAborted)
                     .ConfigureAwait(false);
-            } finally {
+            }
+            finally
+            {
                 context.Request.Body.Position = 0;
             }
 
-            if (string.IsNullOrWhiteSpace(request?.IdempotencyKey)) {
+            if (string.IsNullOrWhiteSpace(request?.IdempotencyKey))
+            {
                 await next().ConfigureAwait(false);
                 return;
             }
@@ -91,12 +103,16 @@ internal static class ApplicationBuilderExtensions {
                 .WaitAsync(context.RequestAborted)
                 .ConfigureAwait(false);
 
-            try {
+            try
+            {
                 await next().ConfigureAwait(false);
-            } finally {
+            }
+            finally
+            {
                 requestLock.Release();
 
-                if (requestLock.CurrentCount == 1) {
+                if (requestLock.CurrentCount == 1)
+                {
                     orderIdempotencyLocks.TryRemove(
                         idempotencyIdentity,
                         out _);

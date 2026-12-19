@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 /// Configures the Entity Framework Core mapping for
 /// <see cref="InventoryItem"/>.
 /// </summary>
-internal sealed class InventoryItemEntityConfiguration : IEntityTypeConfiguration<InventoryItem> {
+internal sealed class InventoryItemEntityConfiguration : IEntityTypeConfiguration<InventoryItem>
+{
     /// <summary>
     /// Defines the maximum length of inventory product identifiers.
     /// </summary>
@@ -23,7 +24,8 @@ internal sealed class InventoryItemEntityConfiguration : IEntityTypeConfiguratio
     /// <exception cref="ArgumentNullException">
     /// <paramref name="builder"/> is <see langword="null"/>.
     /// </exception>
-    public void Configure(EntityTypeBuilder<InventoryItem> builder) {
+    public void Configure(EntityTypeBuilder<InventoryItem> builder)
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.HasKey(static item => new { item.RunId, item.ProductId });

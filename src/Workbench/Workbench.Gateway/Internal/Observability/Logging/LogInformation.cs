@@ -5,7 +5,8 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Defines source-generated informational log messages for scenario execution.
 /// </summary>
-internal static partial class LogInformation {
+internal static partial class LogInformation
+{
     /// <summary>
     /// Defines the log level used by all messages in this class.
     /// </summary>

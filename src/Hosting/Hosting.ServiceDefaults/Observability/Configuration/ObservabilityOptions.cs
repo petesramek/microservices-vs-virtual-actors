@@ -8,7 +8,8 @@ namespace Hosting.ServiceDefaults.Observability.Configuration;
 /// <see cref="SectionName"/>. Trace and metric source properties are flags and
 /// may contain multiple supported values.
 /// </remarks>
-public sealed class ObservabilityOptions {
+public sealed class ObservabilityOptions
+{
     /// <summary>
     /// Identifies the configuration section bound to these options.
     /// </summary>

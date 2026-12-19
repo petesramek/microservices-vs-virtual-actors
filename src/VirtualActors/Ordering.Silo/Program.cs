@@ -15,7 +15,8 @@ namespace Ordering.Silo;
 /// SQLite storage provider, exposes the Orleans Dashboard, and maps the shared
 /// readiness and liveness endpoints.
 /// </remarks>
-public class Program {
+public class Program
+{
     /// <summary>
     /// Identifies the database connection string used by the SQLite grain
     /// storage provider.
@@ -53,7 +54,8 @@ public class Program {
     /// The connection string identified by <see cref="ConnectionName"/> is not
     /// configured.
     /// </exception>
-    private static async Task Main(string[] args) {
+    private static async Task Main(string[] args)
+    {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
         builder.AddServiceDefaults();
@@ -64,7 +66,8 @@ public class Program {
                 $"The '{ConnectionName}' database connection string is not " +
                 "configured.");
 
-        builder.UseOrleans(siloBuilder => {
+        builder.UseOrleans(siloBuilder =>
+        {
             siloBuilder
                 .UseLocalhostClustering()
                 .AddActivityPropagation()

@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 /// </param>
 internal sealed class GrainStateDbContext(
     DbContextOptions<GrainStateDbContext> options)
-    : DbContext(options) {
+    : DbContext(options)
+{
     /// <summary>
     /// Gets the persisted Orleans grain states.
     /// </summary>
@@ -18,7 +19,8 @@ internal sealed class GrainStateDbContext(
         Set<GrainStateEntity>();
 
     /// <inheritdoc />
-    protected override void OnModelCreating(ModelBuilder modelBuilder) {
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(

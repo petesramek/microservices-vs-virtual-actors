@@ -6,7 +6,8 @@ using Workbench.Gateway.Internal.Clients.Abstraction;
 /// <summary>
 /// Defines a workflow runner for one or more supported scenario kinds.
 /// </summary>
-internal interface IScenarioRunner {
+internal interface IScenarioRunner
+{
     /// <summary>
     /// Gets the scenario kinds supported by the runner.
     /// </summary>

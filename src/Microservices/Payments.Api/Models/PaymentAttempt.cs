@@ -7,7 +7,8 @@ namespace Payments.Api.Models;
 /// The entity records the identifiers used to correlate and deduplicate an
 /// authorization request together with its terminal authorization outcome.
 /// </remarks>
-public sealed class PaymentAttempt {
+public sealed class PaymentAttempt
+{
     /// <summary>
     /// Gets or sets the scenario run that owns this payment attempt.
     /// </summary>

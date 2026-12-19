@@ -11,7 +11,8 @@ using Workbench.Gateway.Internal.Runners.Abstraction;
 /// <summary>
 /// Executes scenarios containing distinct concurrent order submissions.
 /// </summary>
-internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
+internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner
+{
     /// <summary>
     /// Identifies a result containing rejected submissions.
     /// </summary>
@@ -40,10 +41,12 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
     /// <summary>
     /// Submits distinct order identities concurrently.
     /// </summary>
-    protected override Task<OrderResponse[]> SubmitOrdersAsync(IServiceClient serviceClient, RunScenarioRequest request, CancellationToken cancellationToken) {
+    protected override Task<OrderResponse[]> SubmitOrdersAsync(IServiceClient serviceClient, RunScenarioRequest request, CancellationToken cancellationToken)
+    {
         Task<OrderResponse>[] tasks = Enumerable
             .Range(1, request.ConcurrentRequests)
-            .Select(index => serviceClient.PlaceOrderAsync(request with {
+            .Select(index => serviceClient.PlaceOrderAsync(request with
+            {
                 OrderId = Guid.NewGuid(),
                 IdempotencyKey = string.Create(
                     CultureInfo.InvariantCulture,
@@ -55,7 +58,8 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
     }
 
     /// <inheritdoc />
-    protected override ScenarioExecutionResult CreateResult(IServiceClient serviceClient, RunScenarioRequest request, IReadOnlyList<OrderResponse> responses, InventoryResponse inventory, long elapsedMilliseconds) {
+    protected override ScenarioExecutionResult CreateResult(IServiceClient serviceClient, RunScenarioRequest request, IReadOnlyList<OrderResponse> responses, InventoryResponse inventory, long elapsedMilliseconds)
+    {
 
         int completed = responses
             .Count(static order => order.Status == OrderStatus.Completed);
@@ -89,8 +93,10 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
     /// <summary>
     /// Normalizes the request for concurrent order submissions.
     /// </summary>
-    protected override RunScenarioRequest PrepareRequest(RunScenarioRequest request) {
-        return request with {
+    protected override RunScenarioRequest PrepareRequest(RunScenarioRequest request)
+    {
+        return request with
+        {
             Quantity = Math.Max(1, request.Quantity),
             InitialStock = request.InitialStock,
             SimulatePaymentFailure = false,
@@ -105,10 +111,12 @@ internal sealed class ConcurrentOrdersScenarioRunner : ScenarioRunner {
         RunScenarioRequest request,
         int completed,
         int rejected,
-        int remainingInventory) {
+        int remainingInventory)
+    {
         int totalSubmissions = completed + rejected;
 
-        if (architecture == ServiceArchitecture.VirtualActors) {
+        if (architecture == ServiceArchitecture.VirtualActors)
+        {
             return [
                 new ScenarioEvent(
                     "Ordering.Api",

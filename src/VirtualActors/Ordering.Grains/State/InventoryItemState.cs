@@ -13,7 +13,8 @@ using System.Diagnostics.CodeAnalysis;
 /// </remarks>
 [GenerateSerializer]
 [Alias("Ordering.Grains.State.InventoryItemState")]
-public sealed class InventoryItemState {
+public sealed class InventoryItemState
+{
     /// <summary>
     /// Gets or sets the quantity currently available for new reservations.
     /// </summary>

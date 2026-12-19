@@ -12,7 +12,8 @@ using System.ComponentModel.DataAnnotations;
 /// application startup so invalid or missing endpoints fail before requests are
 /// processed.
 /// </remarks>
-internal sealed class ServiceEndpointOptions {
+internal sealed class ServiceEndpointOptions
+{
     /// <summary>
     /// Identifies the configuration section containing service endpoint values.
     /// </summary>

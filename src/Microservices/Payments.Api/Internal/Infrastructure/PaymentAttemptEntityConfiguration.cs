@@ -13,7 +13,8 @@ using Payments.Api.Models;
 /// uniqueness for payment idempotency keys.
 /// </remarks>
 internal sealed class PaymentAttemptEntityConfiguration
-    : IEntityTypeConfiguration<PaymentAttempt> {
+    : IEntityTypeConfiguration<PaymentAttempt>
+{
     /// <summary>
     /// Defines the maximum length of customer identifiers and payment failure
     /// reasons.
@@ -35,7 +36,8 @@ internal sealed class PaymentAttemptEntityConfiguration
     /// <exception cref="ArgumentNullException">
     /// <paramref name="builder"/> is <see langword="null"/>.
     /// </exception>
-    public void Configure(EntityTypeBuilder<PaymentAttempt> builder) {
+    public void Configure(EntityTypeBuilder<PaymentAttempt> builder)
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.HasKey(static payment => payment.PaymentId);
@@ -53,7 +55,8 @@ internal sealed class PaymentAttemptEntityConfiguration
             .HasMaxLength(ShortTextMaximumLength);
 
         builder
-            .HasIndex(static payment => new {
+            .HasIndex(static payment => new
+            {
                 payment.RunId,
                 payment.CustomerId,
                 payment.IdempotencyKey,

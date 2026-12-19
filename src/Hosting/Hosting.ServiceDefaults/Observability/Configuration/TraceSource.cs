@@ -12,7 +12,8 @@ using System;
 /// from the host application name is configured independently of these flags.
 /// </remarks>
 [Flags]
-public enum TraceSource {
+public enum TraceSource
+{
     /// <summary>
     /// Disables all optional trace sources.
     /// </summary>

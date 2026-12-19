@@ -16,7 +16,8 @@ namespace Observability.Topology.Evaluators;
 /// instead of <see cref="HealthStatus.Unhealthy"/>. All resulting observations
 /// are aggregated by the configured <see cref="IHealthStatusEvaluator"/>.
 /// </remarks>
-public sealed class DependencyHealthEvaluator : IDependencyHealthEvaluator {
+public sealed class DependencyHealthEvaluator : IDependencyHealthEvaluator
+{
     /// <summary>
     /// Provides the shared health-status aggregation policy.
     /// </summary>
@@ -33,7 +34,8 @@ public sealed class DependencyHealthEvaluator : IDependencyHealthEvaluator {
     /// <paramref name="healthStatusEvaluator"/> is <see langword="null"/>.
     /// </exception>
     public DependencyHealthEvaluator(
-        IHealthStatusEvaluator healthStatusEvaluator) {
+        IHealthStatusEvaluator healthStatusEvaluator)
+    {
         ArgumentNullException.ThrowIfNull(healthStatusEvaluator);
         _healthStatusEvaluator = healthStatusEvaluator;
     }
@@ -61,11 +63,13 @@ public sealed class DependencyHealthEvaluator : IDependencyHealthEvaluator {
     /// </exception>
     public HealthStatus Evaluate(
         IReadOnlyCollection<TopologyEdgeDefinition> edgeDefinitions,
-        IReadOnlyCollection<TopologyEdgeSnapshot> edgeSnapshots) {
+        IReadOnlyCollection<TopologyEdgeSnapshot> edgeSnapshots)
+    {
         ArgumentNullException.ThrowIfNull(edgeDefinitions);
         ArgumentNullException.ThrowIfNull(edgeSnapshots);
 
-        if (edgeDefinitions.Count == 0) {
+        if (edgeDefinitions.Count == 0)
+        {
             return HealthStatus.Unknown;
         }
 
@@ -73,10 +77,12 @@ public sealed class DependencyHealthEvaluator : IDependencyHealthEvaluator {
             healthByEdge = CreateHealthIndex(edgeSnapshots);
         var statuses = new List<HealthStatus>(edgeDefinitions.Count);
 
-        foreach (TopologyEdgeDefinition definition in edgeDefinitions) {
+        foreach (TopologyEdgeDefinition definition in edgeDefinitions)
+        {
             if (!healthByEdge.TryGetValue(
                     (definition.SourceNodeId, definition.TargetNodeId),
-                    out HealthStatus health)) {
+                    out HealthStatus health))
+            {
                 statuses.Add(HealthStatus.Unknown);
                 continue;
             }
@@ -101,12 +107,14 @@ public sealed class DependencyHealthEvaluator : IDependencyHealthEvaluator {
     /// </remarks>
     private static Dictionary<(string SourceNodeId, string TargetNodeId), HealthStatus>
         CreateHealthIndex(
-            IReadOnlyCollection<TopologyEdgeSnapshot> snapshots) {
+            IReadOnlyCollection<TopologyEdgeSnapshot> snapshots)
+    {
         var healthByEdge = new Dictionary<
             (string SourceNodeId, string TargetNodeId),
             HealthStatus>();
 
-        foreach (TopologyEdgeSnapshot snapshot in snapshots) {
+        foreach (TopologyEdgeSnapshot snapshot in snapshots)
+        {
             healthByEdge.TryAdd(
                 (snapshot.SourceNodeId, snapshot.TargetNodeId),
                 snapshot.Health);
@@ -126,8 +134,10 @@ public sealed class DependencyHealthEvaluator : IDependencyHealthEvaluator {
     /// </exception>
     private static HealthStatus ApplyRequirement(
         HealthStatus health,
-        TopologyDependencyRequirement requirement) {
-        return requirement switch {
+        TopologyDependencyRequirement requirement)
+    {
+        return requirement switch
+        {
             TopologyDependencyRequirement.Required => health,
             TopologyDependencyRequirement.Optional
                 when health == HealthStatus.Unhealthy => HealthStatus.Degraded,

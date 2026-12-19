@@ -8,7 +8,8 @@ using Hosting.AppHost.Internal.Models;
 /// Provides builder extensions for registering the Orleans virtual-actor
 /// services.
 /// </summary>
-internal static class VirtualActorsBuilderExtensions {
+internal static class VirtualActorsBuilderExtensions
+{
     /// <summary>
     /// Registers the Orleans-based ordering silo and API and wires their
     /// startup dependency.
@@ -19,7 +20,8 @@ internal static class VirtualActorsBuilderExtensions {
     /// </param>
     /// <returns>The registered virtual-actor resources.</returns>
     public static VirtualActorServices AddVirtualActorServices(
-        this IDistributedApplicationBuilder builder) {
+        this IDistributedApplicationBuilder builder)
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         IResourceBuilder<DotnetProjectResource> orderingSilo = builder

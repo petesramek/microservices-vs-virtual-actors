@@ -10,7 +10,8 @@ using System.Diagnostics;
 /// The constants in this type are telemetry contracts. Keep names stable to
 /// preserve queries, dashboards, alerts, and cross-service trace correlation.
 /// </remarks>
-public static class ScenarioInstrumentation {
+public static class ScenarioInstrumentation
+{
     /// <summary>
     /// Identifies the instrumentation library that emits scenario traces and
     /// workflow metrics.
@@ -55,7 +56,8 @@ public static class ScenarioInstrumentation {
     /// <paramref name="scenario"/> is empty or consists only of white-space
     /// characters.
     /// </exception>
-    public static string GetActivityName(string scenario) {
+    public static string GetActivityName(string scenario)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(scenario);
 
         return $"Scenario: {scenario}";
@@ -64,7 +66,8 @@ public static class ScenarioInstrumentation {
     /// <summary>
     /// Contains the HTTP header contract used to identify scenario traffic.
     /// </summary>
-    public static class Headers {
+    public static class Headers
+    {
         /// <summary>
         /// Identifies the HTTP header that marks scenario-related requests.
         /// </summary>
@@ -79,7 +82,8 @@ public static class ScenarioInstrumentation {
     /// <summary>
     /// Contains stable names for workflow metric instruments.
     /// </summary>
-    public static class InstrumentNames {
+    public static class InstrumentNames
+    {
         /// <summary>
         /// Identifies the counter that records terminal workflow runs.
         /// </summary>
@@ -98,7 +102,8 @@ public static class ScenarioInstrumentation {
     /// Values assigned to metric tags should remain bounded to avoid unbounded
     /// metric cardinality.
     /// </remarks>
-    public static class TagNames {
+    public static class TagNames
+    {
         /// <summary>
         /// Identifies the tag containing the selected architecture.
         /// </summary>

@@ -11,7 +11,8 @@ using Payments.Api.Models;
 /// </param>
 public sealed class PaymentsDbContext(
     DbContextOptions<PaymentsDbContext> options)
-    : DbContext(options) {
+    : DbContext(options)
+{
     /// <summary>
     /// Gets the payment attempts tracked by this context.
     /// </summary>
@@ -31,7 +32,8 @@ public sealed class PaymentsDbContext(
     /// the payment-attempt table, and bounded string lengths are enforced for
     /// customer identifiers, idempotency keys, and failure reasons.
     /// </remarks>
-    protected override void OnModelCreating(ModelBuilder modelBuilder) {
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder

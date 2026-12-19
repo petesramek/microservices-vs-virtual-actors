@@ -13,7 +13,8 @@ using Workbench.Gateway.Internal.Extensions;
 /// <param name="httpClient">The HTTP client configured for the service.</param>
 /// <param name="name">The service name used in scenario results.</param>
 public abstract class HttpServiceClient(HttpClient httpClient, string name)
-    : IServiceClient {
+    : IServiceClient
+{
     private const string CorrelationIdHeader = "X-Correlation-ID";
 
     /// <inheritdoc />
@@ -27,10 +28,12 @@ public abstract class HttpServiceClient(HttpClient httpClient, string name)
         Guid runId,
         string productId,
         int quantity,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
-            "/api/scenarios/initialize") {
+            "/api/scenarios/initialize")
+        {
             Content = JsonContent.Create(
                 new InitializeInventoryRequest(runId, productId, quantity)),
         };
@@ -47,10 +50,12 @@ public abstract class HttpServiceClient(HttpClient httpClient, string name)
     /// <inheritdoc />
     public async Task<OrderResponse> PlaceOrderAsync(
         RunScenarioRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
-            "/api/orders") {
+            "/api/orders")
+        {
             Content = JsonContent.Create(request),
         };
 
@@ -73,7 +78,8 @@ public abstract class HttpServiceClient(HttpClient httpClient, string name)
     public async Task<InventoryResponse> GetInventoryAsync(
         Guid runId,
         string productId,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using var message = new HttpRequestMessage(
             HttpMethod.Get,
             $"/api/inventory/{Uri.EscapeDataString(productId)}?runId={runId:D}");
@@ -99,14 +105,16 @@ public abstract class HttpServiceClient(HttpClient httpClient, string name)
         OrderResponse order,
         InventoryResponse inventory);
 
-    private static void AddRequestHeaders(HttpRequestMessage message) {
+    private static void AddRequestHeaders(HttpRequestMessage message)
+    {
         message.Headers.TryAddWithoutValidation(
             ScenarioInstrumentation.Headers.ScenarioRun,
             ScenarioInstrumentation.Headers.ScenarioRunValue);
 
         string? correlationId = CorrelationIdApplicationBuilderExtensions.CorrelationIdContext.CurrentId;
 
-        if (!string.IsNullOrWhiteSpace(correlationId)) {
+        if (!string.IsNullOrWhiteSpace(correlationId))
+        {
             message.Headers.TryAddWithoutValidation(
                 CorrelationIdHeader,
                 correlationId);

@@ -10,7 +10,8 @@ using Workbench.Gateway.Internal.Clients.Abstraction;
 /// </summary>
 /// <param name="httpClient">The HTTP client configured for Orders API.</param>
 internal sealed class MicroservicesServiceClient(HttpClient httpClient)
-    : HttpServiceClient(httpClient, "Microservices") {
+    : HttpServiceClient(httpClient, "Microservices")
+{
     /// <inheritdoc />
     public override ServiceArchitecture Architecture => ServiceArchitecture.Microservices;
 
@@ -18,8 +19,10 @@ internal sealed class MicroservicesServiceClient(HttpClient httpClient)
     public override IReadOnlyList<ScenarioEvent> CreateTimeline(
         RunScenarioRequest request,
         OrderResponse order,
-        InventoryResponse inventory) {
-        return request.Scenario switch {
+        InventoryResponse inventory)
+    {
+        return request.Scenario switch
+        {
             ScenarioKind.InsufficientInventory => [
                 new ScenarioEvent("Orders.Api", "Received order request."),
                 new ScenarioEvent("Inventory.Api", "Rejected reservation because inventory was insufficient."),

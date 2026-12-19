@@ -18,7 +18,8 @@ using Xunit;
 /// <summary>
 /// Verifies SQLite-backed grain persistence.
 /// </summary>
-public sealed class SqliteGrainPersistenceTests {
+public sealed class SqliteGrainPersistenceTests
+{
     private const string InventoryStateName = "inventory";
     private const string SecondaryStorageProviderName = "SecondaryOrderingStorage";
     private const string StorageProviderName = "OrderingStorage";
@@ -27,7 +28,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that reading missing inventory state returns its default value.
     /// </summary>
     [Fact]
-    public async Task MissingInventoryStateReturnsDefaultValue() {
+    public async Task MissingInventoryStateReturnsDefaultValue()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
 
         IInventoryItemGrain inventory = context.Cluster.Client
@@ -42,7 +44,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that writing previously missing inventory state inserts a new record.
     /// </summary>
     [Fact]
-    public async Task WritingMissingInventoryStateInsertsNewRecord() {
+    public async Task WritingMissingInventoryStateInsertsNewRecord()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string productId = PersistenceTestContext.CreateProductId();
 
@@ -62,7 +65,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that writing existing inventory state updates its persisted record.
     /// </summary>
     [Fact]
-    public async Task UpdatingExistingInventoryStateUpdatesRecord() {
+    public async Task UpdatingExistingInventoryStateUpdatesRecord()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string productId = PersistenceTestContext.CreateProductId();
 
@@ -85,7 +89,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that stale persisted versions reject subsequent grain-state writes.
     /// </summary>
     [Fact]
-    public async Task StaleVersionRejectsWrite() {
+    public async Task StaleVersionRejectsWrite()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string productId = PersistenceTestContext.CreateProductId();
 
@@ -107,7 +112,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that separate grain identities persist isolated state records.
     /// </summary>
     [Fact]
-    public async Task DifferentGrainIdsPersistIsolatedState() {
+    public async Task DifferentGrainIdsPersistIsolatedState()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string firstProductId = PersistenceTestContext.CreateProductId();
         string secondProductId = PersistenceTestContext.CreateProductId();
@@ -130,7 +136,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that persisted payment idempotency state survives a cluster restart.
     /// </summary>
     [Fact]
-    public async Task PaymentStateSurvivesClusterRestart() {
+    public async Task PaymentStateSurvivesClusterRestart()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string customerId = CreateIdentifier("customer");
@@ -138,13 +145,15 @@ public sealed class SqliteGrainPersistenceTests {
         string serviceId = CreateIdentifier("ordering-persistence");
         string clusterId = CreateIdentifier("ordering-persistence");
 
-        try {
+        try
+        {
             InProcessTestCluster firstCluster = await StartClusterAsync(
                 connectionString,
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IPaymentAccountGrain payment = firstCluster.Client
                     .GetGrain<IPaymentAccountGrain>(customerId);
 
@@ -155,7 +164,9 @@ public sealed class SqliteGrainPersistenceTests {
                     simulateFailure: false);
 
                 result.Authorized.ShouldBeTrue();
-            } finally {
+            }
+            finally
+            {
                 await firstCluster.DisposeAsync();
             }
 
@@ -164,7 +175,8 @@ public sealed class SqliteGrainPersistenceTests {
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IPaymentAccountGrain payment = secondCluster.Client
                     .GetGrain<IPaymentAccountGrain>(customerId);
 
@@ -176,10 +188,14 @@ public sealed class SqliteGrainPersistenceTests {
 
                 result.Authorized.ShouldBeTrue();
                 result.Reason.ShouldBeNull();
-            } finally {
+            }
+            finally
+            {
                 await secondCluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
@@ -188,7 +204,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that a persisted final order result survives a cluster restart.
     /// </summary>
     [Fact]
-    public async Task OrderStateSurvivesClusterRestart() {
+    public async Task OrderStateSurvivesClusterRestart()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         Guid orderId = Guid.NewGuid();
@@ -198,7 +215,8 @@ public sealed class SqliteGrainPersistenceTests {
         string serviceId = CreateIdentifier("ordering-persistence");
         string clusterId = CreateIdentifier("ordering-persistence");
 
-        try {
+        try
+        {
             InProcessTestCluster firstCluster = await StartClusterAsync(
                 connectionString,
                 serviceId,
@@ -206,7 +224,8 @@ public sealed class SqliteGrainPersistenceTests {
 
             GrainOrderResult firstResult;
 
-            try {
+            try
+            {
                 IInventoryItemGrain inventory = firstCluster.Client
                     .GetGrain<IInventoryItemGrain>(productId);
                 IOrderGrain order = firstCluster.Client
@@ -221,7 +240,9 @@ public sealed class SqliteGrainPersistenceTests {
                     simulatePaymentFailure: false);
 
                 firstResult.Status.ShouldBe(OrderStatus.Completed.ToString());
-            } finally {
+            }
+            finally
+            {
                 await firstCluster.DisposeAsync();
             }
 
@@ -230,7 +251,8 @@ public sealed class SqliteGrainPersistenceTests {
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IOrderGrain order = secondCluster.Client
                     .GetGrain<IOrderGrain>(orderId);
 
@@ -245,10 +267,14 @@ public sealed class SqliteGrainPersistenceTests {
                 restoredResult.ShouldNotBeNull();
                 restoredResult.ShouldBe(firstResult);
                 repeatedResult.ShouldBe(firstResult);
-            } finally {
+            }
+            finally
+            {
                 await secondCluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
@@ -257,7 +283,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that a persisted successful payment remains authoritative for a new order using the same key.
     /// </summary>
     [Fact]
-    public async Task SuccessfulPaymentRemainsAuthoritativeForNewOrder() {
+    public async Task SuccessfulPaymentRemainsAuthoritativeForNewOrder()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string productId = PersistenceTestContext.CreateProductId();
         string customerId = CreateIdentifier("customer");
@@ -297,7 +324,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that a persisted failed payment remains authoritative for a new order using the same key.
     /// </summary>
     [Fact]
-    public async Task FailedPaymentRemainsAuthoritativeForNewOrder() {
+    public async Task FailedPaymentRemainsAuthoritativeForNewOrder()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string productId = PersistenceTestContext.CreateProductId();
         string customerId = CreateIdentifier("customer");
@@ -338,7 +366,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that identical idempotency keys remain isolated across customer grains.
     /// </summary>
     [Fact]
-    public async Task SamePaymentKeyAcrossCustomersRemainsIsolated() {
+    public async Task SamePaymentKeyAcrossCustomersRemainsIsolated()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string productId = PersistenceTestContext.CreateProductId();
         string firstCustomerId = CreateIdentifier("customer");
@@ -379,7 +408,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that repeated duplicate-request runs reserve inventory once per new order identity.
     /// </summary>
     [Fact]
-    public async Task RepeatedDuplicateRequestRunReservesInventoryOncePerOrder() {
+    public async Task RepeatedDuplicateRequestRunReservesInventoryOncePerOrder()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         string productId = PersistenceTestContext.CreateProductId();
         string customerId = CreateIdentifier("customer");
@@ -426,7 +456,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that persisted payment idempotency remains authoritative for a new order after restart.
     /// </summary>
     [Fact]
-    public async Task RepeatedOrderAfterRestartReusesPersistedPaymentResult() {
+    public async Task RepeatedOrderAfterRestartReusesPersistedPaymentResult()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string productId = CreateIdentifier("product");
@@ -435,13 +466,15 @@ public sealed class SqliteGrainPersistenceTests {
         string serviceId = CreateIdentifier("ordering-persistence");
         string clusterId = CreateIdentifier("ordering-persistence");
 
-        try {
+        try
+        {
             InProcessTestCluster firstCluster = await StartClusterAsync(
                 connectionString,
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IInventoryItemGrain inventory = firstCluster.Client
                     .GetGrain<IInventoryItemGrain>(productId);
                 IOrderGrain order = firstCluster.Client
@@ -456,7 +489,9 @@ public sealed class SqliteGrainPersistenceTests {
                     simulatePaymentFailure: false);
 
                 result.Status.ShouldBe(OrderStatus.Completed.ToString());
-            } finally {
+            }
+            finally
+            {
                 await firstCluster.DisposeAsync();
             }
 
@@ -465,7 +500,8 @@ public sealed class SqliteGrainPersistenceTests {
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IInventoryItemGrain inventory = secondCluster.Client
                     .GetGrain<IInventoryItemGrain>(productId);
                 IOrderGrain order = secondCluster.Client
@@ -483,10 +519,14 @@ public sealed class SqliteGrainPersistenceTests {
                 result.Status.ShouldBe(OrderStatus.Completed.ToString());
                 result.Reason.ShouldBeNull();
                 inventoryAfterOrder.AvailableQuantity.ShouldBe(8);
-            } finally {
+            }
+            finally
+            {
                 await secondCluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
@@ -495,12 +535,14 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that clearing existing state removes its persisted record.
     /// </summary>
     [Fact]
-    public async Task ClearingExistingStateRemovesRecord() {
+    public async Task ClearingExistingStateRemovesRecord()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         GrainId grainId = GrainId.Create("test-inventory", PersistenceTestContext.CreateProductId());
         var grainState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
 
@@ -523,7 +565,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that clearing missing state remains an idempotent operation.
     /// </summary>
     [Fact]
-    public async Task ClearingMissingStateLeavesStateMissing() {
+    public async Task ClearingMissingStateLeavesStateMissing()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         GrainId grainId = GrainId.Create("test-inventory", PersistenceTestContext.CreateProductId());
@@ -541,18 +584,21 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that identical grain keys remain isolated across grain types.
     /// </summary>
     [Fact]
-    public async Task SameGrainKeyAcrossDifferentTypesPersistsIsolatedState() {
+    public async Task SameGrainKeyAcrossDifferentTypesPersistsIsolatedState()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         string grainKey = PersistenceTestContext.CreateProductId();
         GrainId firstGrainId = GrainId.Create("first-inventory", grainKey);
         GrainId secondGrainId = GrainId.Create("second-inventory", grainKey);
         var firstState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
         var secondState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 20,
             });
 
@@ -587,18 +633,21 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that different state names on one grain remain isolated.
     /// </summary>
     [Fact]
-    public async Task SameGrainWithDifferentStateNamesPersistsIsolatedState() {
+    public async Task SameGrainWithDifferentStateNamesPersistsIsolatedState()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         GrainId grainId = GrainId.Create(
             "test-inventory",
             PersistenceTestContext.CreateProductId());
         var firstState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
         var secondState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 20,
             });
 
@@ -627,7 +676,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that identical grain state remains isolated across Orleans service identifiers.
     /// </summary>
     [Fact]
-    public async Task SameGrainStateAcrossDifferentServiceIdsRemainsIsolated() {
+    public async Task SameGrainStateAcrossDifferentServiceIdsRemainsIsolated()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string firstServiceId = CreateIdentifier("ordering-persistence");
@@ -637,16 +687,19 @@ public sealed class SqliteGrainPersistenceTests {
             "test-inventory",
             CreateIdentifier("product"));
 
-        try {
+        try
+        {
             InProcessTestCluster firstCluster = await StartClusterAsync(
                 connectionString,
                 firstServiceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IGrainStorage firstStorage = GetStorage(firstCluster);
                 var firstState = new GrainState<InventoryItemState>(
-                    new InventoryItemState {
+                    new InventoryItemState
+                    {
                         AvailableQuantity = 10,
                     });
 
@@ -654,7 +707,9 @@ public sealed class SqliteGrainPersistenceTests {
                     InventoryStateName,
                     grainId,
                     firstState);
-            } finally {
+            }
+            finally
+            {
                 await firstCluster.DisposeAsync();
             }
 
@@ -663,7 +718,8 @@ public sealed class SqliteGrainPersistenceTests {
                 secondServiceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IGrainStorage secondStorage = GetStorage(secondCluster);
                 var secondState = new GrainState<InventoryItemState>(
                     new InventoryItemState());
@@ -675,10 +731,14 @@ public sealed class SqliteGrainPersistenceTests {
 
                 secondState.RecordExists.ShouldBeFalse();
                 secondState.State.AvailableQuantity.ShouldBe(0);
-            } finally {
+            }
+            finally
+            {
                 await secondCluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
@@ -687,7 +747,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that identical grain state remains isolated across storage providers.
     /// </summary>
     [Fact]
-    public async Task SameGrainStateAcrossDifferentProvidersRemainsIsolated() {
+    public async Task SameGrainStateAcrossDifferentProvidersRemainsIsolated()
+    {
         await using PersistenceTestContext context = await CreateContextAsync(
             registerSecondaryProvider: true);
         IGrainStorage primaryStorage = GetStorage(context);
@@ -698,11 +759,13 @@ public sealed class SqliteGrainPersistenceTests {
             "test-inventory",
             PersistenceTestContext.CreateProductId());
         var primaryState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
         var secondaryState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 20,
             });
 
@@ -737,18 +800,21 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that concurrent insertion permits only one writer for the same state.
     /// </summary>
     [Fact]
-    public async Task ConcurrentInsertionAllowsOnlyOneWriter() {
+    public async Task ConcurrentInsertionAllowsOnlyOneWriter()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         GrainId grainId = GrainId.Create(
             "test-inventory",
             PersistenceTestContext.CreateProductId());
         var firstState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
         var secondState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 20,
             });
 
@@ -782,14 +848,16 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that concurrent updates permit only one writer for the same ETag.
     /// </summary>
     [Fact]
-    public async Task ConcurrentUpdateAllowsOnlyOneWriter() {
+    public async Task ConcurrentUpdateAllowsOnlyOneWriter()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         GrainId grainId = GrainId.Create(
             "test-inventory",
             PersistenceTestContext.CreateProductId());
         var initialState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
 
@@ -844,14 +912,16 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that clearing state with a stale ETag is rejected.
     /// </summary>
     [Fact]
-    public async Task StaleETagRejectsClear() {
+    public async Task StaleETagRejectsClear()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         GrainId grainId = GrainId.Create(
             "test-inventory",
             PersistenceTestContext.CreateProductId());
         var initialState = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
 
@@ -901,7 +971,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that multiple providers can initialize one new SQLite schema concurrently.
     /// </summary>
     [Fact]
-    public async Task ConcurrentSchemaInitializationSucceeds() {
+    public async Task ConcurrentSchemaInitializationSucceeds()
+    {
         await using PersistenceTestContext context = await CreateContextAsync(
             registerSecondaryProvider: true);
 
@@ -919,7 +990,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that a failed stale write does not replace the persisted payload.
     /// </summary>
     [Fact]
-    public async Task FailedWritePreservesPersistedPayloadAfterRestart() {
+    public async Task FailedWritePreservesPersistedPayloadAfterRestart()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string serviceId = CreateIdentifier("ordering-persistence");
@@ -928,16 +1000,19 @@ public sealed class SqliteGrainPersistenceTests {
             "test-inventory",
             CreateIdentifier("product"));
 
-        try {
+        try
+        {
             InProcessTestCluster firstCluster = await StartClusterAsync(
                 connectionString,
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IGrainStorage storage = GetStorage(firstCluster);
                 var initialState = new GrainState<InventoryItemState>(
-                    new InventoryItemState {
+                    new InventoryItemState
+                    {
                         AvailableQuantity = 10,
                     });
                 await storage.WriteStateAsync(
@@ -970,7 +1045,9 @@ public sealed class SqliteGrainPersistenceTests {
                         InventoryStateName,
                         grainId,
                         staleState));
-            } finally {
+            }
+            finally
+            {
                 await firstCluster.DisposeAsync();
             }
 
@@ -979,7 +1056,8 @@ public sealed class SqliteGrainPersistenceTests {
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IGrainStorage storage = GetStorage(secondCluster);
                 var restoredState = new GrainState<InventoryItemState>(
                     new InventoryItemState());
@@ -992,10 +1070,14 @@ public sealed class SqliteGrainPersistenceTests {
                 restoredState.RecordExists.ShouldBeTrue();
                 restoredState.ETag.ShouldBe("2");
                 restoredState.State.AvailableQuantity.ShouldBe(20);
-            } finally {
+            }
+            finally
+            {
                 await secondCluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
@@ -1004,21 +1086,24 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that writing state after clearing creates a new version-one record.
     /// </summary>
     [Fact]
-    public async Task ClearFollowedByNewWriteCreatesVersionOne() {
+    public async Task ClearFollowedByNewWriteCreatesVersionOne()
+    {
         await using PersistenceTestContext context = await CreateContextAsync();
         IGrainStorage storage = GetStorage(context);
         GrainId grainId = GrainId.Create(
             "test-inventory",
             PersistenceTestContext.CreateProductId());
         var state = new GrainState<InventoryItemState>(
-            new InventoryItemState {
+            new InventoryItemState
+            {
                 AvailableQuantity = 10,
             });
 
         await storage.WriteStateAsync(InventoryStateName, grainId, state);
         await storage.ClearStateAsync(InventoryStateName, grainId, state);
 
-        state.State = new InventoryItemState {
+        state.State = new InventoryItemState
+        {
             AvailableQuantity = 20,
         };
         await storage.WriteStateAsync(InventoryStateName, grainId, state);
@@ -1041,7 +1126,8 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that nontrivial inventory state survives a cluster restart.
     /// </summary>
     [Fact]
-    public async Task ComplexInventoryStateSurvivesClusterRestart() {
+    public async Task ComplexInventoryStateSurvivesClusterRestart()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string serviceId = CreateIdentifier("ordering-persistence");
@@ -1052,16 +1138,19 @@ public sealed class SqliteGrainPersistenceTests {
         Guid firstReservationId = Guid.NewGuid();
         Guid secondReservationId = Guid.NewGuid();
 
-        try {
+        try
+        {
             InProcessTestCluster firstCluster = await StartClusterAsync(
                 connectionString,
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IGrainStorage storage = GetStorage(firstCluster);
                 var state = new GrainState<InventoryItemState>(
-                    new InventoryItemState {
+                    new InventoryItemState
+                    {
                         AvailableQuantity = 12,
                         Reservations = {
                             [firstReservationId] = 3,
@@ -1073,7 +1162,9 @@ public sealed class SqliteGrainPersistenceTests {
                     InventoryStateName,
                     grainId,
                     state);
-            } finally {
+            }
+            finally
+            {
                 await firstCluster.DisposeAsync();
             }
 
@@ -1082,7 +1173,8 @@ public sealed class SqliteGrainPersistenceTests {
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IGrainStorage storage = GetStorage(secondCluster);
                 var restoredState = new GrainState<InventoryItemState>(
                     new InventoryItemState());
@@ -1096,10 +1188,14 @@ public sealed class SqliteGrainPersistenceTests {
                 restoredState.State.Reservations.Count.ShouldBe(2);
                 restoredState.State.Reservations[firstReservationId].ShouldBe(3);
                 restoredState.State.Reservations[secondReservationId].ShouldBe(5);
-            } finally {
+            }
+            finally
+            {
                 await secondCluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
@@ -1108,14 +1204,17 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that an existing empty SQLite database receives the grain-state schema.
     /// </summary>
     [Fact]
-    public async Task ExistingEmptyDatabaseInitializesSchema() {
+    public async Task ExistingEmptyDatabaseInitializesSchema()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string serviceId = CreateIdentifier("ordering-persistence");
         string clusterId = CreateIdentifier("ordering-persistence");
 
-        try {
-            await using (var connection = new SqliteConnection(connectionString)) {
+        try
+        {
+            await using (var connection = new SqliteConnection(connectionString))
+            {
                 await connection.OpenAsync();
             }
 
@@ -1127,13 +1226,18 @@ public sealed class SqliteGrainPersistenceTests {
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 (await CountTableAsync(connectionString, "GrainStates"))
                     .ShouldBe(1);
-            } finally {
+            }
+            finally
+            {
                 await cluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
@@ -1142,20 +1246,23 @@ public sealed class SqliteGrainPersistenceTests {
     /// Verifies that persisted inventory state is restored after restarting the cluster.
     /// </summary>
     [Fact]
-    public async Task InventoryStateSurvivesClusterRestart() {
+    public async Task InventoryStateSurvivesClusterRestart()
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string productId = CreateIdentifier("product");
         string serviceId = CreateIdentifier("ordering-persistence");
         string clusterId = CreateIdentifier("ordering-persistence");
 
-        try {
+        try
+        {
             InProcessTestCluster firstCluster = await StartClusterAsync(
                 connectionString,
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IInventoryItemGrain inventory = firstCluster.Client
                     .GetGrain<IInventoryItemGrain>(productId);
 
@@ -1164,7 +1271,9 @@ public sealed class SqliteGrainPersistenceTests {
                     Guid.NewGuid(),
                     Guid.NewGuid(),
                     quantity: 3);
-            } finally {
+            }
+            finally
+            {
                 await firstCluster.DisposeAsync();
             }
 
@@ -1173,22 +1282,28 @@ public sealed class SqliteGrainPersistenceTests {
                 serviceId,
                 clusterId);
 
-            try {
+            try
+            {
                 IInventoryItemGrain inventory = secondCluster.Client
                     .GetGrain<IInventoryItemGrain>(productId);
 
                 (await inventory.GetAsync()).AvailableQuantity.ShouldBe(7);
-            } finally {
+            }
+            finally
+            {
                 await secondCluster.DisposeAsync();
             }
-        } finally {
+        }
+        finally
+        {
             DeleteDatabaseFiles(databasePath);
         }
     }
 
     private static async Task<long> CountTableAsync(
         string connectionString,
-        string tableName) {
+        string tableName)
+    {
         await using var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync();
 
@@ -1206,24 +1321,30 @@ public sealed class SqliteGrainPersistenceTests {
     }
 
     private static async Task<Exception?> CaptureExceptionAsync(
-        Func<Task> action) {
-        try {
+        Func<Task> action)
+    {
+        try
+        {
             await action();
             return null;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             return exception;
         }
     }
 
     private static IGrainStorage GetStorage(
         PersistenceTestContext context,
-        string storageProviderName = StorageProviderName) {
+        string storageProviderName = StorageProviderName)
+    {
         return GetStorage(context.Cluster, storageProviderName);
     }
 
     private static IGrainStorage GetStorage(
         InProcessTestCluster cluster,
-        string storageProviderName = StorageProviderName) {
+        string storageProviderName = StorageProviderName)
+    {
         IServiceProvider serviceProvider =
             cluster.GetSiloServiceProvider();
 
@@ -1232,13 +1353,15 @@ public sealed class SqliteGrainPersistenceTests {
     }
 
     private static async Task<PersistenceTestContext> CreateContextAsync(
-        bool registerSecondaryProvider = false) {
+        bool registerSecondaryProvider = false)
+    {
         string databasePath = CreateDatabasePath();
         string connectionString = $"Data Source={databasePath}";
         string serviceId = CreateIdentifier("ordering-persistence");
         string clusterId = CreateIdentifier("ordering-persistence");
 
-        try {
+        try
+        {
             InProcessTestCluster cluster = await StartClusterAsync(
                 connectionString,
                 serviceId,
@@ -1250,19 +1373,23 @@ public sealed class SqliteGrainPersistenceTests {
                 databasePath,
                 connectionString,
                 serviceId);
-        } catch {
+        }
+        catch
+        {
             DeleteDatabaseFiles(databasePath);
             throw;
         }
     }
 
-    private static string CreateDatabasePath() {
+    private static string CreateDatabasePath()
+    {
         return Path.Combine(
             Path.GetTempPath(),
             $"ordering-grain-state-{Guid.NewGuid():N}.db");
     }
 
-    private static string CreateIdentifier(string prefix) {
+    private static string CreateIdentifier(string prefix)
+    {
         return $"{prefix}-{Guid.NewGuid():N}";
     }
 
@@ -1270,18 +1397,21 @@ public sealed class SqliteGrainPersistenceTests {
         string connectionString,
         string serviceId,
         string clusterId,
-        bool registerSecondaryProvider = false) {
+        bool registerSecondaryProvider = false)
+    {
         var builder = new InProcessTestClusterBuilder();
 
         builder.Options.ServiceId = serviceId;
         builder.Options.ClusterId = clusterId;
 
-        builder.ConfigureSilo((_, siloBuilder) => {
+        builder.ConfigureSilo((_, siloBuilder) =>
+        {
             siloBuilder.AddSqliteGrainStorage(
                 StorageProviderName,
                 connectionString);
 
-            if (registerSecondaryProvider) {
+            if (registerSecondaryProvider)
+            {
                 siloBuilder.AddSqliteGrainStorage(
                     SecondaryStorageProviderName,
                     connectionString);
@@ -1295,7 +1425,8 @@ public sealed class SqliteGrainPersistenceTests {
 
     private static Task<long> CountInventoryRecordsAsync(
         PersistenceTestContext context,
-        string productId) {
+        string productId)
+    {
         return ExecuteScalarAsync(
             context,
             productId,
@@ -1304,7 +1435,8 @@ public sealed class SqliteGrainPersistenceTests {
 
     private static Task<long> ReadInventoryVersionAsync(
         PersistenceTestContext context,
-        string productId) {
+        string productId)
+    {
         return ExecuteScalarAsync(
             context,
             productId,
@@ -1314,7 +1446,8 @@ public sealed class SqliteGrainPersistenceTests {
     private static async Task<long> ExecuteScalarAsync(
         PersistenceTestContext context,
         string productId,
-        string selection) {
+        string selection)
+    {
         await using var connection = new SqliteConnection(context.ConnectionString);
         await connection.OpenAsync();
 
@@ -1336,7 +1469,8 @@ public sealed class SqliteGrainPersistenceTests {
     private static async Task SetInventoryVersionAsync(
         PersistenceTestContext context,
         string productId,
-        int version) {
+        int version)
+    {
         await using var connection = new SqliteConnection(context.ConnectionString);
         await connection.OpenAsync();
 
@@ -1359,36 +1493,45 @@ public sealed class SqliteGrainPersistenceTests {
     private static void AddInventoryParameters(
         SqliteCommand command,
         PersistenceTestContext context,
-        string productId) {
+        string productId)
+    {
         command.Parameters.AddWithValue("$serviceId", context.ServiceId);
         command.Parameters.AddWithValue("$providerName", StorageProviderName);
         command.Parameters.AddWithValue("$stateName", InventoryStateName);
         command.Parameters.AddWithValue("$grainId", productId);
     }
 
-    private static void DeleteDatabaseFiles(string databasePath) {
+    private static void DeleteDatabaseFiles(string databasePath)
+    {
         SqliteConnection.ClearAllPools();
 
         foreach (string path in new[] {
             databasePath,
             $"{databasePath}-shm",
             $"{databasePath}-wal",
-        }) {
+        })
+        {
             DeleteFileIfExists(path);
         }
     }
 
-    private static void DeleteFileIfExists(string path) {
+    private static void DeleteFileIfExists(string path)
+    {
         const int MaxAttempts = 5;
 
-        for (int attempt = 1; attempt <= MaxAttempts; attempt++) {
-            try {
-                if (File.Exists(path)) {
+        for (int attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
                     File.Delete(path);
                 }
 
                 return;
-            } catch (IOException) when (attempt < MaxAttempts) {
+            }
+            catch (IOException) when (attempt < MaxAttempts)
+            {
                 Thread.Sleep(TimeSpan.FromMilliseconds(100 * attempt));
             }
         }
@@ -1399,18 +1542,21 @@ public sealed class SqliteGrainPersistenceTests {
         string databasePath,
         string connectionString,
         string serviceId)
-        : IAsyncDisposable {
+        : IAsyncDisposable
+    {
         public InProcessTestCluster Cluster { get; } = cluster;
 
         public string ConnectionString { get; } = connectionString;
 
         public string ServiceId { get; } = serviceId;
 
-        public static string CreateProductId() {
+        public static string CreateProductId()
+        {
             return CreateIdentifier("product");
         }
 
-        public async ValueTask DisposeAsync() {
+        public async ValueTask DisposeAsync()
+        {
             await Cluster.DisposeAsync();
             DeleteDatabaseFiles(databasePath);
         }

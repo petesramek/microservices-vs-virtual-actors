@@ -12,7 +12,8 @@ using Workbench.Ui.Internal.Observability.Health.Probing;
 /// <summary>
 /// Provides registration methods for Workbench system health services.
 /// </summary>
-internal static class SystemHealthServiceCollectionExtensions {
+internal static class SystemHealthServiceCollectionExtensions
+{
     private static readonly TimeSpan HealthRequestTimeout =
         TimeSpan.FromSeconds(2);
 
@@ -30,7 +31,8 @@ internal static class SystemHealthServiceCollectionExtensions {
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddSystemHealth(
         this IServiceCollection services,
-        IConfiguration configuration) {
+        IConfiguration configuration)
+    {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
@@ -53,7 +55,8 @@ internal static class SystemHealthServiceCollectionExtensions {
             .AddSingleton<IGroupHealthEvaluator, GroupHealthEvaluator>()
             .AddSingleton<IDependencyHealthEvaluator, DependencyHealthEvaluator>();
 
-        services.AddHttpClient<ServiceHealthProbe>(client => {
+        services.AddHttpClient<ServiceHealthProbe>(client =>
+        {
             client.Timeout = HealthRequestTimeout;
         });
 

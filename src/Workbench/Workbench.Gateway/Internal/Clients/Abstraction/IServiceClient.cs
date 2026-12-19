@@ -7,7 +7,8 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Identifies the architecture implemented by a scenario service client.
 /// </summary>
-public enum ServiceArchitecture {
+public enum ServiceArchitecture
+{
     Microservices,
     VirtualActors,
 }
@@ -15,7 +16,8 @@ public enum ServiceArchitecture {
 /// <summary>
 /// Defines the service operations required to run workbench scenarios.
 /// </summary>
-public interface IServiceClient {
+public interface IServiceClient
+{
     /// <summary>
     /// Gets the service name used in scenario results.
     /// </summary>

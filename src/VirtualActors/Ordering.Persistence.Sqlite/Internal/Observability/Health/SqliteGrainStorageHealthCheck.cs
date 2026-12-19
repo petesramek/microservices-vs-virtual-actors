@@ -13,7 +13,8 @@ using Ordering.Persistence.Sqlite.Internal.Infrastructure;
 /// </param>
 internal sealed class SqliteGrainStorageHealthCheck(
     IDbContextFactory<GrainStateDbContext> dbContextFactory)
-    : IHealthCheck {
+    : IHealthCheck
+{
     /// <summary>
     /// Checks whether the configured SQLite database can be connected to.
     /// </summary>
@@ -38,15 +39,18 @@ internal sealed class SqliteGrainStorageHealthCheck(
     /// </exception>
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(context);
 
-        try {
+        try
+        {
             GrainStateDbContext dbContext = await dbContextFactory
                 .CreateDbContextAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            await using (dbContext.ConfigureAwait(false)) {
+            await using (dbContext.ConfigureAwait(false))
+            {
                 bool canConnect = await dbContext.Database
                     .CanConnectAsync(cancellationToken)
                     .ConfigureAwait(false);
@@ -57,10 +61,14 @@ internal sealed class SqliteGrainStorageHealthCheck(
                     : HealthCheckResult.Unhealthy(
                         "The SQLite grain-state database is unavailable.");
             }
-        } catch (OperationCanceledException)
-                when (cancellationToken.IsCancellationRequested) {
+        }
+        catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+        {
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             return HealthCheckResult.Unhealthy(
                 "The SQLite grain-state database health check failed.",
                 exception);

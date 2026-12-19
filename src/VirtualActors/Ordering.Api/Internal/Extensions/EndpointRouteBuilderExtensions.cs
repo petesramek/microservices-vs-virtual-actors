@@ -18,7 +18,8 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Provides endpoint-registration methods for the ordering API.
 /// </summary>
-internal static class EndpointRouteBuilderExtensions {
+internal static class EndpointRouteBuilderExtensions
+{
     /// <summary>
     /// Maps the ordering API root, inventory, and order endpoints.
     /// </summary>
@@ -32,7 +33,8 @@ internal static class EndpointRouteBuilderExtensions {
     /// <paramref name="endpoints"/> is <see langword="null"/>.
     /// </exception>
     public static IEndpointRouteBuilder MapOrderingEndpoints(
-        this IEndpointRouteBuilder endpoints) {
+        this IEndpointRouteBuilder endpoints)
+    {
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapGet("/", GetServiceInformation);
@@ -80,8 +82,10 @@ internal static class EndpointRouteBuilderExtensions {
     /// Returns identifying information for the ordering API.
     /// </summary>
     /// <returns>An HTTP 200 response containing the service name and phase.</returns>
-    private static IResult GetServiceInformation() {
-        return Results.Ok(new {
+    private static IResult GetServiceInformation()
+    {
+        return Results.Ok(new
+        {
             Name = "Ordering API",
             Phase = "Virtual Actors",
         });
@@ -97,7 +101,8 @@ internal static class EndpointRouteBuilderExtensions {
     private static async Task<IResult> InitializeInventoryAsync(
         InitializeInventoryRequest request,
         IClusterClient client,
-        ILoggerFactory loggerFactory) {
+        ILoggerFactory loggerFactory)
+    {
         ILogger logger = loggerFactory.CreateLogger("Ordering.InitializeInventory");
         IInventoryItemGrain inventory = client.GetGrain<IInventoryItemGrain>(
             RunScopedGrainKeys.InventoryItem(request.ProductId, request.RunId));
@@ -126,7 +131,8 @@ internal static class EndpointRouteBuilderExtensions {
         string productId,
         Guid runId,
         IClusterClient client,
-        ILoggerFactory loggerFactory) {
+        ILoggerFactory loggerFactory)
+    {
         ILogger logger = loggerFactory.CreateLogger("Ordering.GetInventory");
         IInventoryItemGrain inventory = client.GetGrain<IInventoryItemGrain>(
             RunScopedGrainKeys.InventoryItem(productId, runId));
@@ -152,7 +158,8 @@ internal static class EndpointRouteBuilderExtensions {
     private static async Task<IResult> PlaceOrderAsync(
         RunScenarioRequest request,
         IClusterClient client,
-        ILoggerFactory loggerFactory) {
+        ILoggerFactory loggerFactory)
+    {
         ILogger logger = loggerFactory.CreateLogger("Ordering.PlaceOrder");
         logger.PlacingOrder(
             request.OrderId,
@@ -171,7 +178,8 @@ internal static class EndpointRouteBuilderExtensions {
         // Gets the order grain keyed by both order and scenario run.
         static IOrderGrain GetRunOrderGrain(
             IClusterClient clusterClient,
-            RunScenarioRequest scenarioRequest) {
+            RunScenarioRequest scenarioRequest)
+        {
             return clusterClient.GetGrain<IOrderGrain>(
                 RunScopedGrainKeys.Order(
                     scenarioRequest.OrderId,
@@ -181,7 +189,8 @@ internal static class EndpointRouteBuilderExtensions {
         // Passes the scenario request values to the run-scoped order grain.
         static Task<GrainOrderResult> PlaceRunOrderAsync(
             IOrderGrain orderGrain,
-            RunScenarioRequest scenarioRequest) {
+            RunScenarioRequest scenarioRequest)
+        {
             return orderGrain.PlaceForRunAsync(
                 scenarioRequest.RunId,
                 scenarioRequest.OrderId,
@@ -205,7 +214,8 @@ internal static class EndpointRouteBuilderExtensions {
         Guid runId,
         Guid orderId,
         IClusterClient client,
-        ILoggerFactory loggerFactory) {
+        ILoggerFactory loggerFactory)
+    {
         return GetOrderCoreAsync(
             orderId,
             client.GetGrain<IOrderGrain>(RunScopedGrainKeys.Order(orderId, runId)),
@@ -225,7 +235,8 @@ internal static class EndpointRouteBuilderExtensions {
     private static async Task<IResult> GetOrderAsync(
         Guid orderId,
         IClusterClient client,
-        ILoggerFactory loggerFactory) {
+        ILoggerFactory loggerFactory)
+    {
         IOrderGrain order = client.GetGrain<IOrderGrain>(orderId);
         return await GetOrderCoreAsync(orderId, order, loggerFactory)
             .ConfigureAwait(false);
@@ -241,14 +252,16 @@ internal static class EndpointRouteBuilderExtensions {
     private static async Task<IResult> GetOrderCoreAsync(
         Guid orderId,
         IOrderGrain order,
-        ILoggerFactory loggerFactory) {
+        ILoggerFactory loggerFactory)
+    {
         ILogger logger = loggerFactory.CreateLogger("Ordering.GetOrder");
 
         GrainOrderResult? result = await order
             .GetAsync()
             .ConfigureAwait(false);
 
-        if (result is null) {
+        if (result is null)
+        {
             logger.OrderNotFound(orderId);
             return Results.NotFound();
         }
@@ -263,7 +276,8 @@ internal static class EndpointRouteBuilderExtensions {
     /// </summary>
     /// <param name="result">The grain order result to convert.</param>
     /// <returns>The corresponding order response.</returns>
-    private static OrderResponse ToResponse(GrainOrderResult result) {
+    private static OrderResponse ToResponse(GrainOrderResult result)
+    {
         return new OrderResponse(
             result.OrderId,
             Enum.Parse<OrderStatus>(result.Status),

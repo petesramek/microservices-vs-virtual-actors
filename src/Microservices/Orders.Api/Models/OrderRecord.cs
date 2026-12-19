@@ -8,7 +8,8 @@ namespace Orders.Api.Models;
 /// current workflow outcome. The idempotency key associates repeated placement
 /// requests with the same persisted order.
 /// </remarks>
-public sealed class OrderRecord {
+public sealed class OrderRecord
+{
     /// <summary>
     /// Gets or sets the scenario run that owns this order.
     /// </summary>

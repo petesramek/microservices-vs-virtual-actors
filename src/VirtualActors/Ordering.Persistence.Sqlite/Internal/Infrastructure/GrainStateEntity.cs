@@ -8,7 +8,8 @@ namespace Ordering.Persistence.Sqlite.Internal.Infrastructure;
 /// entity's composite primary key. <see cref="Version"/> is the provider-managed
 /// value exposed to Orleans as the grain state's ETag.
 /// </remarks>
-internal sealed class GrainStateEntity {
+internal sealed class GrainStateEntity
+{
     /// <summary>
     /// Gets or sets the Orleans service identifier.
     /// </summary>

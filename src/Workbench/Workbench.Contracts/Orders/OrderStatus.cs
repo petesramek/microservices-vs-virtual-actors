@@ -9,7 +9,8 @@ namespace Workbench.Contracts.Orders;
 /// consumers, persisted representations, and serialized payloads are migrated
 /// together.
 /// </remarks>
-public enum OrderStatus {
+public enum OrderStatus
+{
     /// <summary>
     /// The order has been accepted and its workflow has been initialized.
     /// </summary>

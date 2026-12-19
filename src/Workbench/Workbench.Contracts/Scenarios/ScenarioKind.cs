@@ -4,7 +4,8 @@ namespace Workbench.Contracts.Scenarios;
 /// Defines the deterministic workbench scenarios that can be executed against
 /// the compared architecture implementations.
 /// </summary>
-public enum ScenarioKind {
+public enum ScenarioKind
+{
     /// <summary>
     /// Inventory is available and payment authorization succeeds.
     /// </summary>

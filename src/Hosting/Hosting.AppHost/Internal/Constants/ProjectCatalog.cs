@@ -6,7 +6,8 @@ using Hosting.AppHost.Internal.Models;
 /// Defines the Aspire resource names, project paths, and dashboard display
 /// metadata for all registered .NET projects.
 /// </summary>
-internal static class ProjectCatalog {
+internal static class ProjectCatalog
+{
     /// <summary>Gets the inventory microservice definition.</summary>
     public static ProjectDefinition InventoryApi { get; } = new(
         Name: "inventory-api",

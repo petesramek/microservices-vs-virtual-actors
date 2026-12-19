@@ -8,11 +8,13 @@ using Payments.Api.Internal.Infrastructure;
 /// </summary>
 internal sealed class PaymentsDatabaseHealthCheck(
     IServiceScopeFactory serviceScopeFactory)
-    : IHealthCheck {
+    : IHealthCheck
+{
     /// <inheritdoc />
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(context);
 
         using IServiceScope scope = serviceScopeFactory.CreateScope();
@@ -20,7 +22,8 @@ internal sealed class PaymentsDatabaseHealthCheck(
         PaymentsDbContext dbContext = scope.ServiceProvider
             .GetRequiredService<PaymentsDbContext>();
 
-        try {
+        try
+        {
             bool canConnect = await dbContext.Database
                 .CanConnectAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -30,10 +33,14 @@ internal sealed class PaymentsDatabaseHealthCheck(
                     "The Payments database is available.")
                 : HealthCheckResult.Unhealthy(
                     "The Payments database is unavailable.");
-        } catch (OperationCanceledException)
-              when (cancellationToken.IsCancellationRequested) {
+        }
+        catch (OperationCanceledException)
+              when (cancellationToken.IsCancellationRequested)
+        {
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             return HealthCheckResult.Unhealthy(
                 "The Payments database health check failed.",
                 exception);

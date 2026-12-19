@@ -14,7 +14,8 @@ using Microsoft.Extensions.Configuration;
 /// Configuration is flattened into environment-variable names that use
 /// double underscores to represent the .NET configuration hierarchy.
 /// </remarks>
-internal static class ResourceExtensions {
+internal static class ResourceExtensions
+{
     /// <summary>
     /// Registers a .NET project resource with standard HTTP endpoint metadata,
     /// readiness health checks, and shared AppHost configuration.
@@ -33,7 +34,8 @@ internal static class ResourceExtensions {
     /// </exception>
     public static IResourceBuilder<DotnetProjectResource> AddWorkbenchProject(
         this IDistributedApplicationBuilder builder,
-        ProjectDefinition project) {
+        ProjectDefinition project)
+    {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(project);
 
@@ -41,9 +43,11 @@ internal static class ResourceExtensions {
             .AddDotnetProject(project.Name, project.Path)
             .WithUrlForEndpoint(
                 EndpointDefaults.HttpEndpointName,
-                url => {
+                url =>
+                {
                     url.DisplayText = project.DisplayText;
-                    if (!string.IsNullOrWhiteSpace(project.DashboardPath)) {
+                    if (!string.IsNullOrWhiteSpace(project.DashboardPath))
+                    {
                         url.Url = project.DashboardPath;
                     }
                 })
@@ -95,19 +99,23 @@ internal static class ResourceExtensions {
         this IResourceBuilder<TResource> resourceBuilder,
         IConfiguration configuration,
         params string[] sectionNames)
-        where TResource : IResourceWithEnvironment {
+        where TResource : IResourceWithEnvironment
+    {
         ArgumentNullException.ThrowIfNull(resourceBuilder);
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(sectionNames);
 
-        foreach (var sectionName in sectionNames) {
-            if (string.IsNullOrWhiteSpace(sectionName)) {
+        foreach (var sectionName in sectionNames)
+        {
+            if (string.IsNullOrWhiteSpace(sectionName))
+            {
                 continue;
             }
 
             var section = configuration.GetSection(sectionName);
 
-            if (section.Exists()) {
+            if (section.Exists())
+            {
                 AddSection(
                     resourceBuilder,
                     section,
@@ -143,11 +151,14 @@ internal static class ResourceExtensions {
         IResourceBuilder<TResource> resourceBuilder,
         IConfigurationSection section,
         string environmentVariablePrefix)
-        where TResource : IResourceWithEnvironment {
+        where TResource : IResourceWithEnvironment
+    {
         var children = section.GetChildren().ToArray();
 
-        if (children.Length == 0) {
-            if (section.Value is not null) {
+        if (children.Length == 0)
+        {
+            if (section.Value is not null)
+            {
                 resourceBuilder.WithEnvironment(
                     environmentVariablePrefix,
                     section.Value);
@@ -156,7 +167,8 @@ internal static class ResourceExtensions {
             return;
         }
 
-        foreach (var child in children) {
+        foreach (var child in children)
+        {
             AddSection(
                 resourceBuilder,
                 child,

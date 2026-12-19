@@ -7,7 +7,8 @@ using Workbench.Contracts.Scenarios;
 /// Represents the editable UI state and validation rules used to configure a
 /// scenario execution request.
 /// </summary>
-public sealed class ScenarioFormModel : IValidatableObject {
+public sealed class ScenarioFormModel : IValidatableObject
+{
     /// <summary>
     /// Gets or sets the scenario selected for execution.
     /// </summary>
@@ -95,10 +96,12 @@ public sealed class ScenarioFormModel : IValidatableObject {
     /// values, the applicable concurrent request count, and the payment-failure
     /// simulation setting derived from the selected scenario.
     /// </returns>
-    public RunScenarioRequest ToRequest() {
+    public RunScenarioRequest ToRequest()
+    {
         var defaults = ScenarioDefaults.For(Scenario);
 
-        return new RunScenarioRequest {
+        return new RunScenarioRequest
+        {
             Scenario = Scenario,
             RunId = Guid.NewGuid(),
             ProductId = ProductId.Trim(),
@@ -128,8 +131,10 @@ public sealed class ScenarioFormModel : IValidatableObject {
     /// empty sequence.
     /// </returns>
     public IEnumerable<ValidationResult> Validate(
-        ValidationContext validationContext) {
-        if (UsesConcurrentRequests && ConcurrentRequests is < 1 or > 50) {
+        ValidationContext validationContext)
+    {
+        if (UsesConcurrentRequests && ConcurrentRequests is < 1 or > 50)
+        {
             yield return new ValidationResult(
                 "Concurrent requests must be between 1 and 50 for local demo safety.",
                 [nameof(ConcurrentRequests)]);
@@ -140,7 +145,8 @@ public sealed class ScenarioFormModel : IValidatableObject {
     /// Resets scenario-dependent form fields to the defaults for the selected
     /// scenario and generates a new idempotency key.
     /// </summary>
-    public void ResetAdvancedSettings() {
+    public void ResetAdvancedSettings()
+    {
         var defaults = ScenarioDefaults.For(Scenario);
 
         InitialStock = defaults.InitialStock;
@@ -159,7 +165,8 @@ public sealed class ScenarioFormModel : IValidatableObject {
     /// A form model whose scenario-dependent values have been reset to the
     /// defaults associated with <paramref name="scenario"/>.
     /// </returns>
-    public static ScenarioFormModel Create(ScenarioKind scenario) {
+    public static ScenarioFormModel Create(ScenarioKind scenario)
+    {
         var model = new ScenarioFormModel { Scenario = scenario };
         model.ResetAdvancedSettings();
         return model;
@@ -178,7 +185,8 @@ public sealed class ScenarioFormModel : IValidatableObject {
     public sealed record ScenarioDefaults(
         int InitialStock,
         int Quantity,
-        int ConcurrentRequests) {
+        int ConcurrentRequests)
+    {
         /// <summary>
         /// Gets the default numeric form values for a scenario.
         /// </summary>
@@ -190,8 +198,10 @@ public sealed class ScenarioFormModel : IValidatableObject {
         /// successful-order defaults when the scenario has no dedicated
         /// mapping.
         /// </returns>
-        public static ScenarioDefaults For(ScenarioKind scenario) {
-            return scenario switch {
+        public static ScenarioDefaults For(ScenarioKind scenario)
+        {
+            return scenario switch
+            {
                 ScenarioKind.InsufficientInventory =>
                     new ScenarioDefaults(1, 2, 10),
                 ScenarioKind.PaymentFailureCompensation =>

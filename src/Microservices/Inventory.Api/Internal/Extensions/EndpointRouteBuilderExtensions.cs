@@ -11,7 +11,8 @@ using Workbench.Contracts.Inventory;
 /// <summary>
 /// Provides endpoint mappings for the inventory service.
 /// </summary>
-internal static class EndpointRouteBuilderExtensions {
+internal static class EndpointRouteBuilderExtensions
+{
     /// <summary>
     /// Maps the inventory service information, inventory operations, and shared
     /// health endpoints.
@@ -24,7 +25,8 @@ internal static class EndpointRouteBuilderExtensions {
     /// <paramref name="endpoints"/> is <see langword="null"/>.
     /// </exception>
     internal static IEndpointRouteBuilder MapInventoryEndpoints(
-        this IEndpointRouteBuilder endpoints) {
+        this IEndpointRouteBuilder endpoints)
+    {
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapGet("/", GetServiceInformation);
@@ -68,8 +70,10 @@ internal static class EndpointRouteBuilderExtensions {
     /// Returns identifying information for the ordering API.
     /// </summary>
     /// <returns>An HTTP 200 response containing the service name and phase.</returns>
-    private static IResult GetServiceInformation() {
-        return Results.Ok(new {
+    private static IResult GetServiceInformation()
+    {
+        return Results.Ok(new
+        {
             Name = "Inventory API",
             Phase = "Microservices",
         });
@@ -87,7 +91,8 @@ internal static class EndpointRouteBuilderExtensions {
         InitializeInventoryRequest request,
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Inventory.Initialize");
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
@@ -105,7 +110,8 @@ internal static class EndpointRouteBuilderExtensions {
         static async Task<InventoryItem> InitializeRunInventoryAsync(
             InventoryDbContext database,
             InitializeInventoryRequest initializeRequest,
-            CancellationToken token) {
+            CancellationToken token)
+        {
             await database.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO Items (RunId, ProductId, AvailableQuantity)
@@ -138,7 +144,8 @@ internal static class EndpointRouteBuilderExtensions {
         Guid runId,
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
 
         ILogger logger = loggerFactory.CreateLogger("Inventory.Get");
 
@@ -173,7 +180,8 @@ internal static class EndpointRouteBuilderExtensions {
         ReserveInventoryRequest request,
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Inventory.Reserve");
         logger.ReservingInventory(
             productId,
@@ -187,7 +195,8 @@ internal static class EndpointRouteBuilderExtensions {
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (existingReservation is not null) {
+        if (existingReservation is not null)
+        {
             int availableQuantity = await GetAvailableQuantityAsync(
                     db,
                     request.RunId,
@@ -205,46 +214,49 @@ internal static class EndpointRouteBuilderExtensions {
             .BeginTransactionAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        await using (transaction.ConfigureAwait(false)) {
+        await using (transaction.ConfigureAwait(false))
+        {
             InventoryItem? item = await FindInventoryItemAsync(
                     db,
                     request.RunId,
                     productId,
                     cancellationToken)
                 .ConfigureAwait(false);
-        if (item is null || item.AvailableQuantity < request.Quantity) {
-            int availableQuantity = item?.AvailableQuantity ?? 0;
-            logger.InventoryReservationCompleted(
+            if (item is null || item.AvailableQuantity < request.Quantity)
+            {
+                int availableQuantity = item?.AvailableQuantity ?? 0;
+                logger.InventoryReservationCompleted(
+                    productId,
+                    request.OrderId,
+                    request.ReservationId,
+                    reserved: false,
+                    availableQuantity);
+                return Results.Ok(new ReserveInventoryResponse(
+                    Reserved: false,
+                    InventoryReservationReasons.InsufficientInventory,
+                    availableQuantity));
+            }
+
+            item.AvailableQuantity -= request.Quantity;
+            db.Reservations.Add(new InventoryReservation
+            {
+                RunId = request.RunId,
+                ReservationId = request.ReservationId,
+                OrderId = request.OrderId,
+                ProductId = productId,
+                Quantity = request.Quantity,
+            });
+
+            await db.SaveChangesAsync(cancellationToken)
+                    .ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+            return CreateReservedResponse(
+                logger,
                 productId,
-                request.OrderId,
-                request.ReservationId,
-                reserved: false,
-                availableQuantity);
-            return Results.Ok(new ReserveInventoryResponse(
-                Reserved: false,
-                InventoryReservationReasons.InsufficientInventory,
-                availableQuantity));
-        }
-
-        item.AvailableQuantity -= request.Quantity;
-        db.Reservations.Add(new InventoryReservation {
-            RunId = request.RunId,
-            ReservationId = request.ReservationId,
-            OrderId = request.OrderId,
-            ProductId = productId,
-            Quantity = request.Quantity,
-        });
-
-        await db.SaveChangesAsync(cancellationToken)
-                .ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-        return CreateReservedResponse(
-            logger,
-            productId,
-            request,
-            item.AvailableQuantity);
+                request,
+                item.AvailableQuantity);
         }
 
         // Logs and returns a successful reservation response.
@@ -252,7 +264,8 @@ internal static class EndpointRouteBuilderExtensions {
             ILogger endpointLogger,
             string requestedProductId,
             ReserveInventoryRequest reserveRequest,
-            int availableQuantity) {
+            int availableQuantity)
+        {
 
             endpointLogger.InventoryReservationCompleted(
                 requestedProductId,
@@ -271,7 +284,8 @@ internal static class EndpointRouteBuilderExtensions {
         static Task<InventoryReservation?> FindReservationAsync(
             InventoryDbContext database,
             ReserveInventoryRequest reserveRequest,
-            CancellationToken token) {
+            CancellationToken token)
+        {
 
             return database.Reservations
                 .AsNoTracking()
@@ -286,7 +300,8 @@ internal static class EndpointRouteBuilderExtensions {
             InventoryDbContext database,
             Guid runId,
             string requestedProductId,
-            CancellationToken token) {
+            CancellationToken token)
+        {
             InventoryItem? current = await database.Items
                 .AsNoTracking()
                 .SingleOrDefaultAsync(
@@ -305,7 +320,8 @@ internal static class EndpointRouteBuilderExtensions {
             InventoryDbContext database,
             Guid runId,
             string requestedProductId,
-            CancellationToken token) {
+            CancellationToken token)
+        {
             return database.Items.SingleOrDefaultAsync(
                 item => item.RunId == runId
                     && item.ProductId == requestedProductId,
@@ -330,7 +346,8 @@ internal static class EndpointRouteBuilderExtensions {
         ReleaseInventoryRequest request,
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Inventory.Release");
         logger.ReleasingInventory(productId, request.ReservationId);
 
@@ -340,7 +357,8 @@ internal static class EndpointRouteBuilderExtensions {
             request,
             cancellationToken).ConfigureAwait(false);
 
-        if (reservation is null) {
+        if (reservation is null)
+        {
             int currentQuantity = await GetCurrentQuantityAsync(
                 db,
                 productId,
@@ -379,7 +397,8 @@ internal static class EndpointRouteBuilderExtensions {
             ILogger endpointLogger,
             string requestedProductId,
             Guid reservationId,
-            int availableQuantity) {
+            int availableQuantity)
+        {
 
             endpointLogger.InventoryReleased(
                 requestedProductId,
@@ -396,7 +415,8 @@ internal static class EndpointRouteBuilderExtensions {
             InventoryDbContext database,
             string requestedProductId,
             ReleaseInventoryRequest releaseRequest,
-            CancellationToken token) {
+            CancellationToken token)
+        {
 
             return database.Reservations.SingleOrDefaultAsync(
                 reservation => reservation.RunId == releaseRequest.RunId
@@ -410,7 +430,8 @@ internal static class EndpointRouteBuilderExtensions {
             InventoryDbContext database,
             string requestedProductId,
             Guid runId,
-            CancellationToken token) {
+            CancellationToken token)
+        {
 
             InventoryItem? current = await database.Items
                 .AsNoTracking()

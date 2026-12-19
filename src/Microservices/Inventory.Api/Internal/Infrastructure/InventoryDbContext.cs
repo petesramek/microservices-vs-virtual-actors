@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 /// </param>
 public sealed class InventoryDbContext(
     DbContextOptions<InventoryDbContext> options)
-    : DbContext(options) {
+    : DbContext(options)
+{
     /// <summary>
     /// Gets the inventory items tracked by the context.
     /// </summary>
@@ -33,7 +34,8 @@ public sealed class InventoryDbContext(
     /// <exception cref="ArgumentNullException">
     /// <paramref name="modelBuilder"/> is <see langword="null"/>.
     /// </exception>
-    protected override void OnModelCreating(ModelBuilder modelBuilder) {
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
         base.OnModelCreating(modelBuilder);

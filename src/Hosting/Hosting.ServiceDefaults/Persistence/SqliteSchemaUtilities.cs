@@ -6,7 +6,8 @@ using System.Data.Common;
 /// Provides small SQLite schema-inspection and command helpers for startup
 /// schema upgrades.
 /// </summary>
-public static class SqliteSchemaUtilities {
+public static class SqliteSchemaUtilities
+{
     /// <summary>
     /// Determines whether a SQLite table contains a named column.
     /// </summary>
@@ -19,7 +20,8 @@ public static class SqliteSchemaUtilities {
         DbConnection connection,
         string tableName,
         string columnName,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
         ArgumentException.ThrowIfNullOrWhiteSpace(columnName);
@@ -32,11 +34,13 @@ public static class SqliteSchemaUtilities {
             .ExecuteReaderAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
             if (string.Equals(
                 reader.GetString(1),
                 columnName,
-                StringComparison.OrdinalIgnoreCase)) {
+                StringComparison.OrdinalIgnoreCase))
+            {
                 return true;
             }
         }
@@ -54,7 +58,8 @@ public static class SqliteSchemaUtilities {
     public static async Task ExecuteAsync(
         DbConnection connection,
         string sql,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentException.ThrowIfNullOrWhiteSpace(sql);
 

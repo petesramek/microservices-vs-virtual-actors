@@ -9,7 +9,8 @@ using Orders.Api.Internal.Infrastructure;
 /// <summary>
 /// Configures and runs the Orders API.
 /// </summary>
-public class Program {
+public class Program
+{
     /// <summary>
     /// Configures services and the request pipeline, initializes persistence,
     /// maps endpoints, and runs the application.
@@ -20,7 +21,8 @@ public class Program {
     /// <returns>
     /// A task that represents the lifetime of the running web application.
     /// </returns>
-    private static async Task Main(string[] args) {
+    private static async Task Main(string[] args)
+    {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
         builder.AddServiceDefaults();
@@ -53,24 +55,28 @@ public class Program {
     /// <exception cref="ArgumentNullException">
     /// <paramref name="services"/> is <see langword="null"/>.
     /// </exception>
-    private static async Task EnsureDatabaseAsync(IServiceProvider services) {
+    private static async Task EnsureDatabaseAsync(IServiceProvider services)
+    {
         ArgumentNullException.ThrowIfNull(services);
 
         AsyncServiceScope scope = services.CreateAsyncScope();
 
-        await using (scope.ConfigureAwait(false)) {
+        await using (scope.ConfigureAwait(false))
+        {
             OrdersDbContext db = scope.ServiceProvider
                 .GetRequiredService<OrdersDbContext>();
 
             await db.Database.EnsureCreatedAsync().ConfigureAwait(false);
             await db.Database.OpenConnectionAsync().ConfigureAwait(false);
 
-            try {
+            try
+            {
                 var connection = db.Database.GetDbConnection();
                 if (!await SqliteSchemaUtilities.HasColumnAsync(
                     connection,
                     "Orders",
-                    "RunId").ConfigureAwait(false)) {
+                    "RunId").ConfigureAwait(false))
+                {
                     await SqliteSchemaUtilities.ExecuteAsync(
                         connection,
                         "ALTER TABLE Orders ADD COLUMN RunId TEXT NOT NULL "
@@ -84,7 +90,9 @@ public class Program {
                         + "CREATE UNIQUE INDEX IF NOT EXISTS IX_Orders_RunId_CustomerId_IdempotencyKey "
                         + "ON Orders (RunId, CustomerId, IdempotencyKey);")
                     .ConfigureAwait(false);
-            } finally {
+            }
+            finally
+            {
                 await db.Database.CloseConnectionAsync().ConfigureAwait(false);
             }
         }

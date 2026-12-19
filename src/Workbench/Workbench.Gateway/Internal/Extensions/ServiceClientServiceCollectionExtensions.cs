@@ -7,7 +7,8 @@ using Workbench.Gateway.Internal.Configuration;
 /// <summary>
 /// Provides dependency-injection registration for downstream service clients.
 /// </summary>
-public static class ServiceClientServiceCollectionExtensions {
+public static class ServiceClientServiceCollectionExtensions
+{
     /// <summary>
     /// Registers validated service endpoint options and typed HTTP clients for
     /// the supported service implementations.
@@ -28,7 +29,8 @@ public static class ServiceClientServiceCollectionExtensions {
     /// </exception>
     public static IServiceCollection AddServiceClients(
         this IServiceCollection services,
-        IConfigurationSection configuration) {
+        IConfigurationSection configuration)
+    {
         ArgumentNullException.ThrowIfNull(services);
 
         // Configure and validate downstream architecture endpoints.
@@ -40,7 +42,8 @@ public static class ServiceClientServiceCollectionExtensions {
 
         // Configure microservices service client.
         services.AddHttpClient<MicroservicesServiceClient>(
-            (services, client) => {
+            (services, client) =>
+            {
                 ServiceEndpointOptions options = services
                     .GetRequiredService<IOptions<ServiceEndpointOptions>>()
                     .Value;
@@ -50,7 +53,8 @@ public static class ServiceClientServiceCollectionExtensions {
 
         // Configure virtual actor service client.
         services.AddHttpClient<VirtualActorsServiceClient>(
-            (services, client) => {
+            (services, client) =>
+            {
                 ServiceEndpointOptions options = services
                     .GetRequiredService<IOptions<ServiceEndpointOptions>>()
                     .Value;

@@ -12,7 +12,8 @@ using Orleans;
 /// should remain stable when the interface or its methods are refactored.
 /// </remarks>
 [Alias("Ordering.Grains.Grains.Abstraction.IInventoryItemGrain")]
-public interface IInventoryItemGrain : IGrainWithStringKey {
+public interface IInventoryItemGrain : IGrainWithStringKey
+{
     /// <summary>
     /// Initializes a run-scoped inventory grain once without overwriting an
     /// existing run's inventory.

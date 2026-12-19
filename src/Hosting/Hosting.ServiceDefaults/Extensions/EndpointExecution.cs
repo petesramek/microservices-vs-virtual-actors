@@ -6,7 +6,8 @@ using System.Diagnostics;
 /// <summary>
 /// Provides consistent exception handling for HTTP endpoint operations.
 /// </summary>
-public static class EndpointExecution {
+public static class EndpointExecution
+{
     /// <summary>
     /// Executes an endpoint operation, recording cancellation and unexpected
     /// failure events while preserving the endpoint's failure logging.
@@ -29,16 +30,22 @@ public static class EndpointExecution {
         string canceledEventName,
         string failedEventName,
         Func<Task<IResult>> operation,
-        Action<Exception> logFailure) {
+        Action<Exception> logFailure)
+    {
         ArgumentNullException.ThrowIfNull(operation);
         ArgumentNullException.ThrowIfNull(logFailure);
 
-        try {
+        try
+        {
             return await operation().ConfigureAwait(false);
-        } catch (OperationCanceledException) {
+        }
+        catch (OperationCanceledException)
+        {
             activity?.AddEvent(new ActivityEvent(canceledEventName));
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             activity?.AddEvent(new ActivityEvent(failedEventName));
             logFailure(exception);
 

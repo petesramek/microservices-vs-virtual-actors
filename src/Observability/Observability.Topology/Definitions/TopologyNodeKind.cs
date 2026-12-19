@@ -3,7 +3,8 @@ namespace Observability.Topology.Definitions;
 /// <summary>
 /// Identifies the role of a node in the observability topology.
 /// </summary>
-public enum TopologyNodeKind {
+public enum TopologyNodeKind
+{
     /// <summary>
     /// Identifies an application service that can publish health information
     /// and participate in directed dependencies.

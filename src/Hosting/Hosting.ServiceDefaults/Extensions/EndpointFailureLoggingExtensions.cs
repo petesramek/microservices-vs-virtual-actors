@@ -12,7 +12,8 @@ using System.Diagnostics;
 /// Provides fluent endpoint conventions for domain-specific failure logging
 /// and OpenTelemetry activity event recording.
 /// </summary>
-public static class EndpointFailureLoggingExtensions {
+public static class EndpointFailureLoggingExtensions
+{
     /// <summary>
     /// Attaches an endpoint filter that records OpenTelemetry cancellation and
     /// failure activity events, invokes a strongly-typed failure logger, and
@@ -33,26 +34,34 @@ public static class EndpointFailureLoggingExtensions {
     public static RouteHandlerBuilder LogFailure<TArg>(
         this RouteHandlerBuilder builder,
         string loggerCategory,
-        Action<ILogger, Exception, TArg> logFailure) {
+        Action<ILogger, Exception, TArg> logFailure)
+    {
 
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentException.ThrowIfNullOrWhiteSpace(loggerCategory);
         ArgumentNullException.ThrowIfNull(logFailure);
 
-        return builder.AddEndpointFilter(async (context, next) => {
+        return builder.AddEndpointFilter(async (context, next) =>
+        {
             string operationName = ResolveOperationName(context.HttpContext);
 
-            try {
+            try
+            {
                 return await next(context).ConfigureAwait(false);
-            } catch (OperationCanceledException) {
+            }
+            catch (OperationCanceledException)
+            {
                 Activity.Current?.AddEvent(new ActivityEvent($"{operationName}.Canceled"));
                 throw;
-            } catch (Exception exception) {
+            }
+            catch (Exception exception)
+            {
                 Activity.Current?.AddEvent(new ActivityEvent($"{operationName}.Failed"));
 
                 TArg? arg = context.Arguments.OfType<TArg>().FirstOrDefault();
 
-                if (arg is not null) {
+                if (arg is not null)
+                {
                     ILogger logger = context.HttpContext.RequestServices
                         .GetRequiredService<ILoggerFactory>()
                         .CreateLogger(loggerCategory);
@@ -88,26 +97,34 @@ public static class EndpointFailureLoggingExtensions {
     public static RouteHandlerBuilder LogFailure<TArg1, TArg2>(
         this RouteHandlerBuilder builder,
         string loggerCategory,
-        Action<ILogger, Exception, TArg1, TArg2> logFailure) {
+        Action<ILogger, Exception, TArg1, TArg2> logFailure)
+    {
 
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentException.ThrowIfNullOrWhiteSpace(loggerCategory);
         ArgumentNullException.ThrowIfNull(logFailure);
 
-        return builder.AddEndpointFilter(async (context, next) => {
+        return builder.AddEndpointFilter(async (context, next) =>
+        {
             string operationName = ResolveOperationName(context.HttpContext);
 
-            try {
+            try
+            {
                 return await next(context).ConfigureAwait(false);
-            } catch (OperationCanceledException) {
+            }
+            catch (OperationCanceledException)
+            {
                 Activity.Current?.AddEvent(new ActivityEvent($"{operationName}.Canceled"));
                 throw;
-            } catch (Exception exception) {
+            }
+            catch (Exception exception)
+            {
                 Activity.Current?.AddEvent(new ActivityEvent($"{operationName}.Failed"));
 
                 TArg1? arg1 = context.Arguments.OfType<TArg1>().FirstOrDefault();
                 TArg2? arg2 = context.Arguments.OfType<TArg2>().FirstOrDefault();
-                if (arg1 is not null && arg2 is not null) {
+                if (arg1 is not null && arg2 is not null)
+                {
                     ILogger logger = context.HttpContext.RequestServices
                         .GetRequiredService<ILoggerFactory>()
                         .CreateLogger(loggerCategory);
@@ -120,7 +137,8 @@ public static class EndpointFailureLoggingExtensions {
         });
     }
 
-    private static string ResolveOperationName(HttpContext httpContext) {
+    private static string ResolveOperationName(HttpContext httpContext)
+    {
         Endpoint? endpoint = httpContext.GetEndpoint();
         return endpoint?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName
             ?? endpoint?.DisplayName

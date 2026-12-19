@@ -11,7 +11,8 @@ using Workbench.Gateway.Internal.Runners.Abstraction;
 /// Executes concurrent submissions of one logical order to observe idempotent
 /// response behavior.
 /// </summary>
-internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
+internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner
+{
     /// <summary>
     /// Identifies an idempotently replayed result.
     /// </summary>
@@ -38,8 +39,10 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
     public override IReadOnlySet<ScenarioKind> SupportedScenarios => Scenarios;
 
     /// <inheritdoc />
-    protected override RunScenarioRequest PrepareRequest(RunScenarioRequest request) {
-        return request with {
+    protected override RunScenarioRequest PrepareRequest(RunScenarioRequest request)
+    {
+        return request with
+        {
             ConcurrentRequests = Math.Max(2, request.ConcurrentRequests),
             InitialStock = Math.Max(request.InitialStock, request.Quantity),
             SimulatePaymentFailure = false,
@@ -50,7 +53,8 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
     /// <summary>
     /// Creates the normalized duplicate-request result.
     /// </summary>
-    protected override Task<OrderResponse[]> SubmitOrdersAsync(IServiceClient serviceClient, RunScenarioRequest request, CancellationToken cancellationToken) {
+    protected override Task<OrderResponse[]> SubmitOrdersAsync(IServiceClient serviceClient, RunScenarioRequest request, CancellationToken cancellationToken)
+    {
         Task<OrderResponse>[] tasks = Enumerable
             .Range(1, request.ConcurrentRequests)
             .Select(_ => serviceClient.PlaceOrderAsync(
@@ -62,7 +66,8 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
     }
 
     /// <inheritdoc />
-    protected override ScenarioExecutionResult CreateResult(IServiceClient serviceClient, RunScenarioRequest request, IReadOnlyList<OrderResponse> responses, InventoryResponse inventory, long elapsedMilliseconds) {
+    protected override ScenarioExecutionResult CreateResult(IServiceClient serviceClient, RunScenarioRequest request, IReadOnlyList<OrderResponse> responses, InventoryResponse inventory, long elapsedMilliseconds)
+    {
         DuplicateRequestOutcome outcome = AnalyzeResponses(
             responses,
             request.ConcurrentRequests);
@@ -91,8 +96,10 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
     /// </summary>
     private static DuplicateRequestOutcome AnalyzeResponses(
         IReadOnlyList<OrderResponse> responses,
-        int totalSubmissions) {
-        if (responses.Count == 0) {
+        int totalSubmissions)
+    {
+        if (responses.Count == 0)
+        {
             throw new ArgumentException(
                 "At least one duplicate response is required.",
                 nameof(responses));
@@ -133,8 +140,10 @@ internal sealed class DuplicateRequestScenarioRunner : ScenarioRunner {
         ServiceArchitecture architecture,
         RunScenarioRequest request,
         DuplicateRequestOutcome outcome,
-        int remainingInventory) {
-        if (architecture == ServiceArchitecture.VirtualActors) {
+        int remainingInventory)
+    {
+        if (architecture == ServiceArchitecture.VirtualActors)
+        {
             return [
                 new ScenarioEvent(
                     "Ordering.Api",

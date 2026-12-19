@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 /// Configures the Entity Framework Core mapping for
 /// <see cref="InventoryReservation"/>.
 /// </summary>
-internal sealed class InventoryReservationEntityConfiguration : IEntityTypeConfiguration<InventoryReservation> {
+internal sealed class InventoryReservationEntityConfiguration : IEntityTypeConfiguration<InventoryReservation>
+{
     /// <summary>
     /// Defines the maximum length of inventory product identifiers.
     /// </summary>
@@ -25,7 +26,8 @@ internal sealed class InventoryReservationEntityConfiguration : IEntityTypeConfi
     /// <paramref name="builder"/> is <see langword="null"/>.
     /// </exception>
     public void Configure(
-        EntityTypeBuilder<InventoryReservation> builder) {
+        EntityTypeBuilder<InventoryReservation> builder)
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.HasKey(static reservation => reservation.ReservationId);
@@ -34,7 +36,8 @@ internal sealed class InventoryReservationEntityConfiguration : IEntityTypeConfi
             .Property(static reservation => reservation.ProductId)
             .HasMaxLength(ProductIdentifierMaximumLength);
 
-        builder.HasIndex(static reservation => new {
+        builder.HasIndex(static reservation => new
+        {
             reservation.RunId,
             reservation.OrderId,
         });

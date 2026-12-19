@@ -7,14 +7,17 @@ using Workbench.Contracts.Scenarios;
 /// Client used by the Blazor Server UI to run workbench scenarios through the gateway.
 /// </summary>
 /// <param name="httpClient">The HTTP client.</param>
-internal sealed class ScenarioRunnerClient(HttpClient httpClient) {
+internal sealed class ScenarioRunnerClient(HttpClient httpClient)
+{
     /// <summary>
     /// Runs a scenario.
     /// </summary>
     /// <param name="request">The scenario request.</param>
     /// <returns>The scenario response.</returns>
-    public async Task<RunScenarioResponse?> RunAsync(RunScenarioRequest request) {
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/scenarios/run") {
+    public async Task<RunScenarioResponse?> RunAsync(RunScenarioRequest request)
+    {
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/scenarios/run")
+        {
             Content = JsonContent.Create(request),
         };
 

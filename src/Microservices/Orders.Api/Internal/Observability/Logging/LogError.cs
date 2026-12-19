@@ -6,7 +6,8 @@ using Microsoft.Extensions.Logging;
 /// Defines source-generated error log messages for order orchestration and
 /// inventory operations initiated by the Orders API.
 /// </summary>
-internal static partial class LogError {
+internal static partial class LogError
+{
     /// <summary>
     /// Defines the log level shared by the messages in this class.
     /// </summary>

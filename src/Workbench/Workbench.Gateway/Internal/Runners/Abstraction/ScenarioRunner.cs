@@ -11,14 +11,16 @@ using Workbench.Gateway.Internal.Clients.Abstraction;
 /// Provides the common execution template for deterministic workbench
 /// scenarios.
 /// </summary>
-internal abstract class ScenarioRunner : IScenarioRunner {
+internal abstract class ScenarioRunner : IScenarioRunner
+{
     private readonly ScenarioMetrics _metrics;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ScenarioRunner"/> class.
     /// </summary>
     /// <param name="metrics">The scenario metrics recorder.</param>
-    protected ScenarioRunner(ScenarioMetrics metrics) {
+    protected ScenarioRunner(ScenarioMetrics metrics)
+    {
         _metrics = metrics
             ?? throw new ArgumentNullException(nameof(metrics));
     }
@@ -37,7 +39,8 @@ internal abstract class ScenarioRunner : IScenarioRunner {
     public async Task InitializeAsync(
         IServiceClient serviceClient,
         RunScenarioRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(serviceClient);
         ArgumentNullException.ThrowIfNull(request);
 
@@ -67,7 +70,8 @@ internal abstract class ScenarioRunner : IScenarioRunner {
     public async Task<ScenarioExecutionResult> RunAsync(
         IServiceClient serviceClient,
         RunScenarioRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(serviceClient);
         ArgumentNullException.ThrowIfNull(request);
 
@@ -127,8 +131,10 @@ internal abstract class ScenarioRunner : IScenarioRunner {
         InventoryResponse inventory,
         long elapsedMilliseconds);
 
-    private void EnsureScenarioIsSupported(ScenarioKind scenario) {
-        if (!SupportedScenarios.Contains(scenario)) {
+    private void EnsureScenarioIsSupported(ScenarioKind scenario)
+    {
+        if (!SupportedScenarios.Contains(scenario))
+        {
             throw new NotSupportedException(
                 $"{GetType().Name} does not support scenario '{scenario}'.");
         }

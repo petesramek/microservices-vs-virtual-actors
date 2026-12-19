@@ -13,7 +13,8 @@ using Orleans;
 /// </remarks>
 [GenerateSerializer]
 [Alias("Ordering.Grains.State.OrderState")]
-public sealed class OrderState {
+public sealed class OrderState
+{
     /// <summary>
     /// Gets or sets the terminal result produced for the order.
     /// </summary>

@@ -10,7 +10,8 @@ using Workbench.Gateway.Internal.Clients.Abstraction;
 /// </summary>
 /// <param name="httpClient">The HTTP client configured for Ordering API.</param>
 internal sealed class VirtualActorsServiceClient(HttpClient httpClient)
-    : HttpServiceClient(httpClient, "Virtual Actors") {
+    : HttpServiceClient(httpClient, "Virtual Actors")
+{
     /// <inheritdoc />
     public override ServiceArchitecture Architecture => ServiceArchitecture.VirtualActors;
 
@@ -18,8 +19,10 @@ internal sealed class VirtualActorsServiceClient(HttpClient httpClient)
     public override IReadOnlyList<ScenarioEvent> CreateTimeline(
         RunScenarioRequest request,
         OrderResponse order,
-        InventoryResponse inventory) {
-        return request.Scenario switch {
+        InventoryResponse inventory)
+    {
+        return request.Scenario switch
+        {
             ScenarioKind.InsufficientInventory => [
                 new ScenarioEvent("Ordering.Api", "Received order request."),
                 new ScenarioEvent("OrderGrain", "Started order workflow."),

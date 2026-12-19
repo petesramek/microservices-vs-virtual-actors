@@ -9,7 +9,8 @@ using Hosting.ServiceDefaults.Extensions;
 /// Provides builder extensions for registering the order-processing
 /// microservices.
 /// </summary>
-internal static class MicroservicesBuilderExtensions {
+internal static class MicroservicesBuilderExtensions
+{
     /// <summary>
     /// Registers the inventory, payments, and orders microservices and wires
     /// their service dependencies.
@@ -20,7 +21,8 @@ internal static class MicroservicesBuilderExtensions {
     /// </param>
     /// <returns>The registered microservice resources.</returns>
     public static Microservices AddMicroservices(
-        this IDistributedApplicationBuilder builder) {
+        this IDistributedApplicationBuilder builder)
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         IResourceBuilder<DotnetProjectResource> inventoryApi = builder

@@ -6,7 +6,8 @@ using Microsoft.Extensions.Logging;
 /// Defines source-generated informational log messages for SQLite grain-state
 /// persistence.
 /// </summary>
-internal static partial class LogInformation {
+internal static partial class LogInformation
+{
     /// <summary>
     /// Defines the log level shared by the messages in this class.
     /// </summary>

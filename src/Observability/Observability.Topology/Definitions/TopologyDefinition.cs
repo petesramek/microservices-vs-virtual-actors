@@ -14,7 +14,8 @@ using System.Diagnostics.CodeAnalysis;
 /// than by this transport
 /// contract.
 /// </remarks>
-public sealed record TopologyDefinition {
+public sealed record TopologyDefinition
+{
     /// <summary>
     /// Initializes a new instance of the <see cref="TopologyDefinition"/> class.
     /// </summary>
@@ -32,7 +33,8 @@ public sealed record TopologyDefinition {
     public TopologyDefinition(
         IReadOnlyList<TopologyNodeDefinition> nodes,
         IReadOnlyList<TopologyEdgeDefinition> edges,
-        IReadOnlyList<TopologyGroupDefinition> groups) {
+        IReadOnlyList<TopologyGroupDefinition> groups)
+    {
         ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(edges);
         ArgumentNullException.ThrowIfNull(groups);
@@ -67,7 +69,8 @@ public sealed record TopologyDefinition {
     "Performance",
     "CA1859:Use concrete types when possible for improved performance",
     Justification = "Prioritizing design clarity, encapsulation, and abstractions over micro-optimization.")]
-    private static IReadOnlyList<T> Snapshot<T>(IReadOnlyList<T> items) {
+    private static IReadOnlyList<T> Snapshot<T>(IReadOnlyList<T> items)
+    {
         return new ReadOnlyCollection<T>(items.ToArray());
     }
 }

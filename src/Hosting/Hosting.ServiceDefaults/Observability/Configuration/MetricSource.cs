@@ -11,7 +11,8 @@ using System;
 /// <see cref="All"/> to enable every supported source.
 /// </remarks>
 [Flags]
-public enum MetricSource {
+public enum MetricSource
+{
     /// <summary>
     /// Disables all optional metric sources.
     /// </summary>

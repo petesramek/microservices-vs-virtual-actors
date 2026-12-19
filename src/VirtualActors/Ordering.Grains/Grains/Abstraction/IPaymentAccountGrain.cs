@@ -14,7 +14,8 @@ using Orleans;
 /// refactored.
 /// </remarks>
 [Alias("Ordering.Grains.Grains.Abstraction.IPaymentAccountGrain")]
-public interface IPaymentAccountGrain : IGrainWithStringKey {
+public interface IPaymentAccountGrain : IGrainWithStringKey
+{
     /// <summary>
     /// Authorizes a payment request for an order.
     /// </summary>

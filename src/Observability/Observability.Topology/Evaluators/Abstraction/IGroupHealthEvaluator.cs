@@ -7,7 +7,8 @@ using Observability.Topology.Snapshots;
 /// <summary>
 /// Defines a service that evaluates aggregate health for a topology group.
 /// </summary>
-public interface IGroupHealthEvaluator {
+public interface IGroupHealthEvaluator
+{
     /// <summary>
     /// Evaluates aggregate health for the supplied topology group.
     /// </summary>

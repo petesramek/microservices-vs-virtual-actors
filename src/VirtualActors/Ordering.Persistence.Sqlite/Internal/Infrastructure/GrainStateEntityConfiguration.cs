@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 /// <see cref="GrainStateEntity"/>.
 /// </summary>
 internal sealed class GrainStateEntityConfiguration
-    : IEntityTypeConfiguration<GrainStateEntity> {
+    : IEntityTypeConfiguration<GrainStateEntity>
+{
     /// <summary>
     /// Defines the maximum length of service, provider, and state names.
     /// </summary>
@@ -20,12 +21,14 @@ internal sealed class GrainStateEntityConfiguration
     private const int GrainIdentifierMaxLength = 512;
 
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<GrainStateEntity> builder) {
+    public void Configure(EntityTypeBuilder<GrainStateEntity> builder)
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("GrainStates");
 
-        builder.HasKey(entity => new {
+        builder.HasKey(entity => new
+        {
             entity.ServiceId,
             entity.ProviderName,
             entity.StateName,

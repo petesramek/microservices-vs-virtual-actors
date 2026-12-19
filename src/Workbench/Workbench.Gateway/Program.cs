@@ -10,7 +10,8 @@ namespace Workbench.Gateway;
 /// Provides the entry point and application composition for the workbench
 /// gateway.
 /// </summary>
-public class Program {
+public class Program
+{
     /// <summary>
     /// Configures gateway services and the HTTP request pipeline, maps the
     /// gateway endpoints, and runs the application host.
@@ -21,7 +22,8 @@ public class Program {
     /// <returns>
     /// A task that represents the lifetime of the running application host.
     /// </returns>
-    private static async Task Main(string[] args) {
+    private static async Task Main(string[] args)
+    {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
         // Add shared Aspire service discovery, resilience, health checks, and OpenTelemetry.
@@ -48,7 +50,8 @@ public class Program {
         app.UseExceptionHandler();
 
         // Map gateway endpoints.
-        app.MapGet("/", () => Results.Ok(new {
+        app.MapGet("/", () => Results.Ok(new
+        {
             Name = "Workbench Gateway",
             Description = "Routes scenario requests.",
         }));

@@ -3,7 +3,8 @@ namespace Workbench.Ui.Internal.Observability.Health;
 /// <summary>
 /// Holds the latest health state shared by the server poller and UI circuits.
 /// </summary>
-internal sealed class SystemHealthSnapshotStore {
+internal sealed class SystemHealthSnapshotStore
+{
     private readonly object _gate = new();
     private SystemHealthState _current = new(
         Snapshot: null,
@@ -20,9 +21,12 @@ internal sealed class SystemHealthSnapshotStore {
     /// <summary>
     /// Gets the latest published state.
     /// </summary>
-    public SystemHealthState Current {
-        get {
-            lock (_gate) {
+    public SystemHealthState Current
+    {
+        get
+        {
+            lock (_gate)
+            {
                 return _current;
             }
         }
@@ -35,10 +39,12 @@ internal sealed class SystemHealthSnapshotStore {
     /// <param name="attemptedAtUtc">When the poll began.</param>
     public void Publish(
         SystemHealthPollResult result,
-        DateTimeOffset attemptedAtUtc) {
+        DateTimeOffset attemptedAtUtc)
+    {
         ArgumentNullException.ThrowIfNull(result);
 
-        lock (_gate) {
+        lock (_gate)
+        {
             SystemHealthState previous = _current;
             IReadOnlyList<HealthProbeFailure> failures =
                 result.ProbeFailures.ToArray();
@@ -61,10 +67,13 @@ internal sealed class SystemHealthSnapshotStore {
     /// Publishes a poll-level failure while retaining the last available snapshot.
     /// </summary>
     /// <param name="attemptedAtUtc">When the poll began.</param>
-    public void PublishFailure(DateTimeOffset attemptedAtUtc) {
-        lock (_gate) {
+    public void PublishFailure(DateTimeOffset attemptedAtUtc)
+    {
+        lock (_gate)
+        {
             SystemHealthState previous = _current;
-            _current = previous with {
+            _current = previous with
+            {
                 LastAttemptUtc = attemptedAtUtc,
                 ProbeFailures = Array.Empty<HealthProbeFailure>(),
                 PollingError = "The server could not collect the latest system health snapshot.",

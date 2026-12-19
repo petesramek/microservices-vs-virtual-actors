@@ -7,7 +7,8 @@ namespace Observability.Topology.Snapshots;
 /// Availability describes reachability and is independent of the resource's
 /// reported health status.
 /// </remarks>
-public enum ResourceAvailability {
+public enum ResourceAvailability
+{
     /// <summary>
     /// Indicates that resource availability has not been determined.
     /// </summary>

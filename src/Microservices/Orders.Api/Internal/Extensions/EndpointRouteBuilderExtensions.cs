@@ -14,7 +14,8 @@ using Workbench.Contracts.Scenarios;
 /// <summary>
 /// Provides endpoint mappings for the Orders API.
 /// </summary>
-internal static class EndpointRouteBuilderExtensions {
+internal static class EndpointRouteBuilderExtensions
+{
     /// <summary>
     /// Maps service information, scenario inventory initialization, inventory
     /// lookup, order placement, order retrieval, and shared health endpoints.
@@ -27,7 +28,8 @@ internal static class EndpointRouteBuilderExtensions {
     /// <paramref name="endpoints"/> is <see langword="null"/>.
     /// </exception>
     internal static IEndpointRouteBuilder MapOrdersEndpoints(
-        this IEndpointRouteBuilder endpoints) {
+        this IEndpointRouteBuilder endpoints)
+    {
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapGet("/", GetServiceInformation);
@@ -68,8 +70,10 @@ internal static class EndpointRouteBuilderExtensions {
     /// Returns identifying information for the ordering API.
     /// </summary>
     /// <returns>An HTTP 200 response containing the service name and phase.</returns>
-    private static IResult GetServiceInformation() {
-        return Results.Ok(new {
+    private static IResult GetServiceInformation()
+    {
+        return Results.Ok(new
+        {
             Name = "Orders API",
             Phase = "Microservices",
         });
@@ -88,7 +92,8 @@ internal static class EndpointRouteBuilderExtensions {
         InitializeInventoryRequest request,
         IInventoryClient inventoryClient,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Orders.InitializeScenario");
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
@@ -117,7 +122,8 @@ internal static class EndpointRouteBuilderExtensions {
         Guid runId,
         IInventoryClient inventoryClient,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Orders.GetInventory");
 
         InventoryResponse inventory = await inventoryClient
@@ -147,7 +153,8 @@ internal static class EndpointRouteBuilderExtensions {
         IInventoryClient inventoryClient,
         IPaymentsClient paymentsClient,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Orders.PlaceOrder");
 
         logger.PlacingOrder(
@@ -162,7 +169,8 @@ internal static class EndpointRouteBuilderExtensions {
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (existing is not null) {
+        if (existing is not null)
+        {
             return LogExistingOrder(existing, logger);
         }
 
@@ -178,7 +186,8 @@ internal static class EndpointRouteBuilderExtensions {
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (!reservation.Reserved) {
+        if (!reservation.Reserved)
+        {
             return await RejectOrderAsync(
                     order,
                     reservation.Reason,
@@ -199,7 +208,8 @@ internal static class EndpointRouteBuilderExtensions {
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (!payment.Authorized) {
+        if (!payment.Authorized)
+        {
             await inventoryClient.ReleaseAsync(
                     request.ProductId,
                     new ReleaseInventoryRequest(reservationId, request.RunId),
@@ -229,7 +239,8 @@ internal static class EndpointRouteBuilderExtensions {
         static Task<OrderRecord?> FindExistingOrderAsync(
             OrdersDbContext database,
             RunScenarioRequest orderRequest,
-            CancellationToken token) {
+            CancellationToken token)
+        {
             return database.Orders
                 .AsNoTracking()
                 .SingleOrDefaultAsync(
@@ -240,7 +251,8 @@ internal static class EndpointRouteBuilderExtensions {
         }
 
         // Logs and returns the persisted result for an idempotent retry.
-        static IResult LogExistingOrder(OrderRecord existingOrder, ILogger endpointLogger) {
+        static IResult LogExistingOrder(OrderRecord existingOrder, ILogger endpointLogger)
+        {
             endpointLogger.OrderCompletedWithStatus(
                 existingOrder.OrderId,
                 existingOrder.Status);
@@ -251,7 +263,8 @@ internal static class EndpointRouteBuilderExtensions {
         static async Task PersistNewOrderAsync(
             OrdersDbContext database,
             OrderRecord orderRecord,
-            CancellationToken token) {
+            CancellationToken token)
+        {
             database.Orders.Add(orderRecord);
             await database.SaveChangesAsync(token)
                 .ConfigureAwait(false);
@@ -262,7 +275,8 @@ internal static class EndpointRouteBuilderExtensions {
             IInventoryClient client,
             RunScenarioRequest orderRequest,
             Guid reservationIdentifier,
-            CancellationToken token) {
+            CancellationToken token)
+        {
             return client.ReserveAsync(
                 orderRequest.ProductId,
                 new ReserveInventoryRequest(
@@ -277,7 +291,8 @@ internal static class EndpointRouteBuilderExtensions {
         static Task<AuthorizePaymentResponse> AuthorizePaymentAsync(
             IPaymentsClient client,
             RunScenarioRequest orderRequest,
-            CancellationToken token) {
+            CancellationToken token)
+        {
             return client.AuthorizeAsync(
                 new AuthorizePaymentRequest(
                     Guid.NewGuid(),
@@ -295,7 +310,8 @@ internal static class EndpointRouteBuilderExtensions {
             string? rejectionReason,
             OrdersDbContext database,
             ILogger endpointLogger,
-            CancellationToken token) {
+            CancellationToken token)
+        {
 
             orderRecord.Status = nameof(OrderStatus.Rejected);
             orderRecord.Reason = rejectionReason;
@@ -323,7 +339,8 @@ internal static class EndpointRouteBuilderExtensions {
         Guid orderId,
         OrdersDbContext db,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Orders.GetOrder");
 
         OrderRecord? order = await db.Orders
@@ -333,7 +350,8 @@ internal static class EndpointRouteBuilderExtensions {
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (order is null) {
+        if (order is null)
+        {
             logger.OrderNotFound(orderId);
             return Results.NotFound();
         }
@@ -350,8 +368,10 @@ internal static class EndpointRouteBuilderExtensions {
     /// <returns>A new order record in the created state.</returns>
     private static OrderRecord CreateOrder(
         RunScenarioRequest request,
-        Guid reservationId) {
-        return new OrderRecord {
+        Guid reservationId)
+    {
+        return new OrderRecord
+        {
             RunId = request.RunId,
             OrderId = request.OrderId,
             IdempotencyKey = request.IdempotencyKey,
@@ -374,7 +394,8 @@ internal static class EndpointRouteBuilderExtensions {
     /// <exception cref="ArgumentException">
     /// The persisted status is not a valid <see cref="OrderStatus"/> value.
     /// </exception>
-    private static OrderResponse ToResponse(OrderRecord order) {
+    private static OrderResponse ToResponse(OrderRecord order)
+    {
         ArgumentNullException.ThrowIfNull(order);
 
         return new OrderResponse(

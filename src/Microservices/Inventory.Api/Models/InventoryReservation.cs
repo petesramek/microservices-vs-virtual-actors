@@ -8,7 +8,8 @@ namespace Inventory.Api.Models;
 /// reservation identifier uniquely identifies the allocation for idempotent
 /// reservation and release operations.
 /// </remarks>
-public sealed class InventoryReservation {
+public sealed class InventoryReservation
+{
     /// <summary>
     /// Gets or sets the scenario run that owns this reservation.
     /// </summary>

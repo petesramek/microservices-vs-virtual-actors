@@ -14,11 +14,13 @@ using Workbench.Contracts.Inventory;
 /// pipeline.
 /// </param>
 public sealed class HttpInventoryClient(HttpClient httpClient)
-    : IInventoryClient {
+    : IInventoryClient
+{
     /// <inheritdoc />
     public async Task<InventoryResponse> InitializeAsync(
         InitializeInventoryRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = CreateScenarioRequest(
             HttpMethod.Post,
             "/api/inventory/initialize",
@@ -33,7 +35,8 @@ public sealed class HttpInventoryClient(HttpClient httpClient)
     public async Task<InventoryResponse> GetAsync(
         Guid runId,
         string productId,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = CreateScenarioRequest(
             HttpMethod.Get,
             $"/api/inventory/{Uri.EscapeDataString(productId)}?runId={runId:D}");
@@ -47,7 +50,8 @@ public sealed class HttpInventoryClient(HttpClient httpClient)
     public async Task<ReserveInventoryResponse> ReserveAsync(
         string productId,
         ReserveInventoryRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = CreateScenarioRequest(
             HttpMethod.Post,
             $"/api/inventory/{Uri.EscapeDataString(productId)}/reserve",
@@ -62,7 +66,8 @@ public sealed class HttpInventoryClient(HttpClient httpClient)
     public async Task<InventoryResponse> ReleaseAsync(
         string productId,
         ReleaseInventoryRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = CreateScenarioRequest(
             HttpMethod.Post,
             $"/api/inventory/{Uri.EscapeDataString(productId)}/release",
@@ -92,13 +97,15 @@ public sealed class HttpInventoryClient(HttpClient httpClient)
     private static HttpRequestMessage CreateScenarioRequest(
         HttpMethod method,
         string requestUri,
-        object? content = null) {
+        object? content = null)
+    {
         HttpRequestMessage message = new(method, requestUri);
         message.Headers.TryAddWithoutValidation(
             ScenarioInstrumentation.Headers.ScenarioRun,
             ScenarioInstrumentation.Headers.ScenarioRunValue);
 
-        if (content is not null) {
+        if (content is not null)
+        {
             message.Content = JsonContent.Create(content);
         }
 
@@ -129,7 +136,8 @@ public sealed class HttpInventoryClient(HttpClient httpClient)
     /// </exception>
     private async Task<TResponse> SendAsync<TResponse>(
         HttpRequestMessage message,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using HttpResponseMessage response = await httpClient
             .SendAsync(message, cancellationToken)
             .ConfigureAwait(false);

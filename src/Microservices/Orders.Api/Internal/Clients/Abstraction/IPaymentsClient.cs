@@ -5,7 +5,8 @@ using Workbench.Contracts.Payments;
 /// <summary>
 /// Defines operations for communicating with the Payments API.
 /// </summary>
-public interface IPaymentsClient {
+public interface IPaymentsClient
+{
     /// <summary>
     /// Requests authorization for a payment.
     /// </summary>

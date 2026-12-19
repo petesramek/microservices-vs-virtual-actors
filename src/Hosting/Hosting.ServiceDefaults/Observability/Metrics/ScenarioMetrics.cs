@@ -14,7 +14,8 @@ using System.Diagnostics.Metrics;
 /// metric cardinality. Register this type with a singleton lifetime so its
 /// instruments are created once and reused.
 /// </remarks>
-public sealed class ScenarioMetrics {
+public sealed class ScenarioMetrics
+{
     /// <summary>
     /// Records the number of workflow runs that reached a terminal state.
     /// </summary>
@@ -34,7 +35,8 @@ public sealed class ScenarioMetrics {
     /// <exception cref="ArgumentNullException">
     /// <paramref name="meterFactory"/> is <see langword="null"/>.
     /// </exception>
-    public ScenarioMetrics(IMeterFactory meterFactory) {
+    public ScenarioMetrics(IMeterFactory meterFactory)
+    {
         ArgumentNullException.ThrowIfNull(meterFactory);
 
         Meter meter = meterFactory.Create(ScenarioInstrumentation.MeterName);
@@ -81,7 +83,8 @@ public sealed class ScenarioMetrics {
     public void RecordWorkflowRun(
         TimeSpan duration,
         string architecture,
-        string scenarioKind) {
+        string scenarioKind)
+    {
         ArgumentOutOfRangeException.ThrowIfLessThan(duration, TimeSpan.Zero);
         ArgumentException.ThrowIfNullOrWhiteSpace(architecture);
         ArgumentException.ThrowIfNullOrWhiteSpace(scenarioKind);

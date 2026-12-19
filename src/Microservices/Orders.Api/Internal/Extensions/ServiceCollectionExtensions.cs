@@ -9,7 +9,8 @@ using Orders.Api.Internal.Observability.Health;
 /// <summary>
 /// Provides dependency-injection registration for the Orders API.
 /// </summary>
-internal static class ServiceCollectionExtensions {
+internal static class ServiceCollectionExtensions
+{
     /// <summary>
     /// Registers Orders API persistence, downstream HTTP clients, and health
     /// checks.
@@ -28,11 +29,13 @@ internal static class ServiceCollectionExtensions {
     /// </exception>
     internal static IServiceCollection AddOrdersApi(
         this IServiceCollection services,
-        IConfiguration configuration) {
+        IConfiguration configuration)
+    {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddDbContext<OrdersDbContext>(options => {
+        services.AddDbContext<OrdersDbContext>(options =>
+        {
             string connectionString =
                 configuration.GetConnectionString("Default")
                 ?? "Data Source=orders.db";
@@ -40,7 +43,8 @@ internal static class ServiceCollectionExtensions {
             options.UseSqlite(connectionString);
         });
 
-        services.AddHttpClient<IInventoryClient, HttpInventoryClient>(client => {
+        services.AddHttpClient<IInventoryClient, HttpInventoryClient>(client =>
+        {
             string baseUrl =
                 configuration["Services:InventoryBaseUrl"]
                 ?? "http://localhost:5201";
@@ -48,7 +52,8 @@ internal static class ServiceCollectionExtensions {
             client.BaseAddress = new Uri(baseUrl);
         });
 
-        services.AddHttpClient<IPaymentsClient, HttpPaymentsClient>(client => {
+        services.AddHttpClient<IPaymentsClient, HttpPaymentsClient>(client =>
+        {
             string baseUrl =
                 configuration["Services:PaymentsBaseUrl"]
                 ?? "http://localhost:5202";

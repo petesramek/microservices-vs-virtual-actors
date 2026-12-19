@@ -13,7 +13,8 @@ using Workbench.Ui.Internal.Observability.Health.Probing.Results;
 /// </summary>
 internal sealed class TopologySnapshotBuilder(
     IDependencyHealthEvaluator dependencyHealthEvaluator,
-    IGroupHealthEvaluator groupHealthEvaluator) {
+    IGroupHealthEvaluator groupHealthEvaluator)
+{
     /// <summary>
     /// Builds a complete topology snapshot.
     /// </summary>
@@ -26,7 +27,8 @@ internal sealed class TopologySnapshotBuilder(
     public TopologySnapshot Build(
         TopologyDefinition definition,
         IReadOnlyDictionary<string, ServiceProbeResult> services,
-        DateTimeOffset generatedAtUtc) {
+        DateTimeOffset generatedAtUtc)
+    {
         TopologyNodeSnapshot[] nodes = BuildNodeSnapshots(
             definition.Nodes,
             services,
@@ -60,7 +62,8 @@ internal sealed class TopologySnapshotBuilder(
     private static TopologyNodeSnapshot[] BuildNodeSnapshots(
         IReadOnlyList<TopologyNodeDefinition> nodeDefinitions,
         IReadOnlyDictionary<string, ServiceProbeResult> services,
-        DateTimeOffset generatedAtUtc) {
+        DateTimeOffset generatedAtUtc)
+    {
         return nodeDefinitions
             .Select(node => BuildNodeSnapshot(
                 node,
@@ -76,7 +79,8 @@ internal sealed class TopologySnapshotBuilder(
         TopologyDefinition definition,
         IReadOnlyList<TopologyNodeSnapshot> nodes,
         IReadOnlyDictionary<string, ServiceProbeResult> services,
-        DateTimeOffset generatedAtUtc) {
+        DateTimeOffset generatedAtUtc)
+    {
         IReadOnlyDictionary<string, TopologyNodeDefinition>
             nodeDefinitionsById = definition.Nodes.ToDictionary(
                 static node => node.Id,
@@ -102,7 +106,8 @@ internal sealed class TopologySnapshotBuilder(
     private TopologyNodeSnapshot[] ApplyDependencyHealth(
         IReadOnlyList<TopologyEdgeDefinition> edgeDefinitions,
         IReadOnlyList<TopologyNodeSnapshot> nodes,
-        IReadOnlyList<TopologyEdgeSnapshot> edgeSnapshots) {
+        IReadOnlyList<TopologyEdgeSnapshot> edgeSnapshots)
+    {
         ILookup<string, TopologyEdgeDefinition> definitionsBySource =
             edgeDefinitions.ToLookup(
                 static edge => edge.SourceNodeId,
@@ -125,7 +130,8 @@ internal sealed class TopologySnapshotBuilder(
     /// </summary>
     private TopologyGroupSnapshot[] BuildGroupSnapshots(
         IReadOnlyList<TopologyGroupDefinition> groupDefinitions,
-        IReadOnlyList<TopologyNodeSnapshot> aggregateNodes) {
+        IReadOnlyList<TopologyNodeSnapshot> aggregateNodes)
+    {
         return groupDefinitions
             .Select(group => new TopologyGroupSnapshot(
                 group.Id,
@@ -141,7 +147,8 @@ internal sealed class TopologySnapshotBuilder(
     private static TopologyNodeSnapshot BuildNodeSnapshot(
         TopologyNodeDefinition node,
         IReadOnlyDictionary<string, ServiceProbeResult> services,
-        DateTimeOffset checkedAtUtc) {
+        DateTimeOffset checkedAtUtc)
+    {
         ResourceAvailability? availability =
             node.Kind == TopologyNodeKind.Service
                 ? ResolveAvailability(node.Id, services)
@@ -150,7 +157,8 @@ internal sealed class TopologySnapshotBuilder(
         if (node.HealthSource is null
             || !services.TryGetValue(
                 node.HealthSource.ProviderNodeId,
-                out ServiceProbeResult? provider)) {
+                out ServiceProbeResult? provider))
+        {
             return new TopologyNodeSnapshot(
                 node.Id,
                 availability,
@@ -162,7 +170,8 @@ internal sealed class TopologySnapshotBuilder(
 
         if (!provider.Health.Entries.TryGetValue(
                 node.HealthSource.EntryKey,
-                out HealthEntryProbeResult? entry)) {
+                out HealthEntryProbeResult? entry))
+        {
             bool serviceUnavailable =
                 availability == ResourceAvailability.Unavailable;
 
@@ -199,8 +208,10 @@ internal sealed class TopologySnapshotBuilder(
             nodeDefinitionsById,
         IReadOnlyDictionary<string, TopologyNodeSnapshot>
             nodeSnapshotsById,
-        DateTimeOffset checkedAtUtc) {
-        if (!string.IsNullOrWhiteSpace(edge.HealthEntryKey)) {
+        DateTimeOffset checkedAtUtc)
+    {
+        if (!string.IsNullOrWhiteSpace(edge.HealthEntryKey))
+        {
             return BuildReportedEdgeSnapshot(
                 edge,
                 services,
@@ -213,7 +224,8 @@ internal sealed class TopologySnapshotBuilder(
             || targetDefinition.Kind != TopologyNodeKind.Service
             || !nodeSnapshotsById.TryGetValue(
                 edge.TargetNodeId,
-                out TopologyNodeSnapshot? targetSnapshot)) {
+                out TopologyNodeSnapshot? targetSnapshot))
+        {
             return new TopologyEdgeSnapshot(
                 edge.SourceNodeId,
                 edge.TargetNodeId,
@@ -223,7 +235,8 @@ internal sealed class TopologySnapshotBuilder(
                 "No current target service observation is available.");
         }
 
-        HealthStatus health = targetSnapshot.Availability switch {
+        HealthStatus health = targetSnapshot.Availability switch
+        {
             ResourceAvailability.Unavailable => HealthStatus.Unhealthy,
             ResourceAvailability.Unknown => HealthStatus.Unknown,
             ResourceAvailability.Available => targetSnapshot.Health,
@@ -249,10 +262,12 @@ internal sealed class TopologySnapshotBuilder(
     private static TopologyEdgeSnapshot BuildReportedEdgeSnapshot(
         TopologyEdgeDefinition edge,
         IReadOnlyDictionary<string, ServiceProbeResult> services,
-        DateTimeOffset checkedAtUtc) {
+        DateTimeOffset checkedAtUtc)
+    {
         if (!services.TryGetValue(
                 edge.SourceNodeId,
-                out ServiceProbeResult? source)) {
+                out ServiceProbeResult? source))
+        {
             return new TopologyEdgeSnapshot(
                 edge.SourceNodeId,
                 edge.TargetNodeId,
@@ -264,7 +279,8 @@ internal sealed class TopologySnapshotBuilder(
 
         if (!source.Health.Entries.TryGetValue(
                 edge.HealthEntryKey!,
-                out HealthEntryProbeResult? entry)) {
+                out HealthEntryProbeResult? entry))
+        {
             return new TopologyEdgeSnapshot(
                 edge.SourceNodeId,
                 edge.TargetNodeId,
@@ -293,8 +309,10 @@ internal sealed class TopologySnapshotBuilder(
     private TopologyNodeSnapshot ApplyDependencyHealth(
         TopologyNodeSnapshot node,
         IReadOnlyCollection<TopologyEdgeDefinition> edgeDefinitions,
-        IReadOnlyCollection<TopologyEdgeSnapshot> edgeSnapshots) {
-        if (edgeDefinitions.Count == 0) {
+        IReadOnlyCollection<TopologyEdgeSnapshot> edgeSnapshots)
+    {
+        if (edgeDefinitions.Count == 0)
+        {
             return node;
         }
 
@@ -316,28 +334,34 @@ internal sealed class TopologySnapshotBuilder(
     /// </summary>
     private static HealthStatus CombineHealth(
         HealthStatus nodeHealth,
-        HealthStatus dependencyHealth) {
+        HealthStatus dependencyHealth)
+    {
         if (nodeHealth == HealthStatus.Starting
-            || dependencyHealth == HealthStatus.Starting) {
+            || dependencyHealth == HealthStatus.Starting)
+        {
             return HealthStatus.Starting;
         }
 
-        if (nodeHealth == HealthStatus.Unhealthy) {
+        if (nodeHealth == HealthStatus.Unhealthy)
+        {
             return HealthStatus.Unhealthy;
         }
 
-        if (dependencyHealth == HealthStatus.Unhealthy) {
+        if (dependencyHealth == HealthStatus.Unhealthy)
+        {
             return nodeHealth == HealthStatus.Healthy
                 ? HealthStatus.Degraded
                 : HealthStatus.Unhealthy;
         }
 
         if (nodeHealth == HealthStatus.Degraded
-            || dependencyHealth == HealthStatus.Degraded) {
+            || dependencyHealth == HealthStatus.Degraded)
+        {
             return HealthStatus.Degraded;
         }
 
-        if (nodeHealth == HealthStatus.Healthy) {
+        if (nodeHealth == HealthStatus.Healthy)
+        {
             return dependencyHealth == HealthStatus.Unknown
                 ? HealthStatus.Degraded
                 : HealthStatus.Healthy;
@@ -351,7 +375,8 @@ internal sealed class TopologySnapshotBuilder(
     /// </summary>
     private static ResourceAvailability ResolveAvailability(
         string nodeId,
-        IReadOnlyDictionary<string, ServiceProbeResult> services) {
+        IReadOnlyDictionary<string, ServiceProbeResult> services)
+    {
         return services.TryGetValue(
             nodeId,
             out ServiceProbeResult? service)

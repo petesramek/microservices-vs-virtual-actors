@@ -7,7 +7,8 @@ using Observability.Topology.Snapshots;
 /// <summary>
 /// Defines a service that evaluates aggregate health for topology dependencies.
 /// </summary>
-public interface IDependencyHealthEvaluator {
+public interface IDependencyHealthEvaluator
+{
     /// <summary>
     /// Evaluates aggregate health for the supplied dependency definitions and
     /// their current snapshots.

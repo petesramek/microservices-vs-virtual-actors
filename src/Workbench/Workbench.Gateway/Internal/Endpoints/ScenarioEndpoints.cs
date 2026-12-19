@@ -14,7 +14,8 @@ using Workbench.Gateway.Logging;
 /// <summary>
 /// Provides endpoint mappings for running architecture workbench scenarios.
 /// </summary>
-internal static class ScenarioEndpoints {
+internal static class ScenarioEndpoints
+{
     /// <summary>
     /// Maps the scenario execution endpoint.
     /// </summary>
@@ -28,7 +29,8 @@ internal static class ScenarioEndpoints {
     /// <paramref name="endpoints"/> is <see langword="null"/>.
     /// </exception>
     public static IEndpointRouteBuilder MapScenarioEndpoints(
-        this IEndpointRouteBuilder endpoints) {
+        this IEndpointRouteBuilder endpoints)
+    {
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapPost("/api/scenarios/run", RunScenarioAsync);
@@ -69,21 +71,27 @@ internal static class ScenarioEndpoints {
         VirtualActorsServiceClient virtualActorsClient,
         ILoggerFactory loggerFactory,
         IOptions<ObservabilityOptions> observabilityOptions,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ILogger logger = loggerFactory.CreateLogger("Workbench.Gateway");
 
         var runner = scenarioRunnerProvider.GetRunner(request.Scenario);
 
-        try {
+        try
+        {
             await InitializeArchitecturesAsync(
                 runner,
                 microservicesClient,
                 virtualActorsClient,
                 request,
                 cancellationToken).ConfigureAwait(false);
-        } catch (OperationCanceledException) {
+        }
+        catch (OperationCanceledException)
+        {
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             logger.ScenarioExecutionFailed(exception, request.Scenario);
             return Results.Problem(
                 statusCode: StatusCodes.Status500InternalServerError);
@@ -92,17 +100,20 @@ internal static class ScenarioEndpoints {
         bool createScenarioRoot = observabilityOptions.Value.TraceMode == TraceCollectionMode.ScenarioOnly;
         Activity? parentActivity = Activity.Current;
 
-        if (createScenarioRoot) {
+        if (createScenarioRoot)
+        {
             Activity.Current = null;
         }
 
         Activity? activity = StartScenarioActivity(request);
 
-        if (createScenarioRoot && activity is null) {
+        if (createScenarioRoot && activity is null)
+        {
             Activity.Current = parentActivity;
         }
 
-        try {
+        try
+        {
 
             ScenarioExecutionResult microservices;
             ScenarioExecutionResult virtualActors;
@@ -138,12 +149,16 @@ internal static class ScenarioEndpoints {
                 request.Scenario,
                 microservices,
                 virtualActors));
-        } catch (OperationCanceledException) {
+        }
+        catch (OperationCanceledException)
+        {
             activity?.SetStatus(
                 ActivityStatusCode.Error,
                 "Scenario execution was canceled.");
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             activity?.SetStatus(
                 ActivityStatusCode.Error,
                 exception.Message);
@@ -154,10 +169,13 @@ internal static class ScenarioEndpoints {
 
             return Results.Problem(
                 statusCode: StatusCodes.Status500InternalServerError);
-        } finally {
+        }
+        finally
+        {
             activity?.Dispose();
 
-            if (createScenarioRoot) {
+            if (createScenarioRoot)
+            {
                 Activity.Current = parentActivity;
             }
         }
@@ -168,11 +186,13 @@ internal static class ScenarioEndpoints {
         IServiceClient microservicesClient,
         IServiceClient virtualActorsClient,
         RunScenarioRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         Activity? parentActivity = Activity.Current;
         Activity.Current = null;
 
-        ActivityTagsCollection tags = new() {
+        ActivityTagsCollection tags = new()
+        {
             [ScenarioInstrumentation.TagNames.ScenarioInitialization] = true,
             [ScenarioInstrumentation.TagNames.ScenarioKind] = request.Scenario.ToString(),
             [ScenarioInstrumentation.TagNames.ProductId] = request.ProductId,
@@ -186,7 +206,8 @@ internal static class ScenarioEndpoints {
                 default(ActivityContext),
                 tags);
 
-        try {
+        try
+        {
             await Task.WhenAll(
                 InitializeArchitectureAsync(
                     scenarioRunner,
@@ -200,17 +221,23 @@ internal static class ScenarioEndpoints {
                     cancellationToken)).ConfigureAwait(false);
 
             activity?.SetStatus(ActivityStatusCode.Ok);
-        } catch (OperationCanceledException) {
+        }
+        catch (OperationCanceledException)
+        {
             activity?.SetStatus(
                 ActivityStatusCode.Error,
                 "Scenario initialization was canceled.");
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             activity?.SetStatus(
                 ActivityStatusCode.Error,
                 exception.Message);
             throw;
-        } finally {
+        }
+        finally
+        {
             activity?.Dispose();
             Activity.Current = parentActivity;
         }
@@ -220,22 +247,28 @@ internal static class ScenarioEndpoints {
         IScenarioRunner scenarioRunner,
         IServiceClient serviceClient,
         RunScenarioRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using Activity? activity = ScenarioInstrumentation.ActivitySource.StartActivity(
             $"Initialize architecture: {serviceClient.Name}",
             ActivityKind.Internal);
 
-        try {
+        try
+        {
             await scenarioRunner
                 .InitializeAsync(serviceClient, request, cancellationToken)
                 .ConfigureAwait(false);
             activity?.SetStatus(ActivityStatusCode.Ok);
-        } catch (OperationCanceledException) {
+        }
+        catch (OperationCanceledException)
+        {
             activity?.SetStatus(
                 ActivityStatusCode.Error,
                 $"{serviceClient.Name} initialization was canceled.");
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
             throw;
         }
@@ -266,7 +299,8 @@ internal static class ScenarioEndpoints {
         IServiceClient serviceClient,
         RunScenarioRequest request,
         ILogger logger,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(scenarioRunner);
         ArgumentNullException.ThrowIfNull(serviceClient);
         ArgumentNullException.ThrowIfNull(request);
@@ -278,7 +312,8 @@ internal static class ScenarioEndpoints {
 
         logger.StartingScenario(serviceClient.Name, request.Scenario);
 
-        try {
+        try
+        {
             ScenarioExecutionResult result = await scenarioRunner
                 .RunAsync(serviceClient, request, cancellationToken)
                 .ConfigureAwait(false);
@@ -286,17 +321,23 @@ internal static class ScenarioEndpoints {
             activity?.SetStatus(ActivityStatusCode.Ok);
 
             return result;
-        } catch (OperationCanceledException) {
+        }
+        catch (OperationCanceledException)
+        {
             activity?.SetStatus(
                 ActivityStatusCode.Error,
                 $"{serviceClient.Name} execution was canceled.");
             throw;
-        } catch (Exception exception) {
+        }
+        catch (Exception exception)
+        {
             activity?.SetStatus(
                 ActivityStatusCode.Error,
                 exception.Message);
             throw;
-        } finally {
+        }
+        finally
+        {
             logger.ScenarioCompleted(serviceClient.Name, request.Scenario);
         }
     }
@@ -312,8 +353,10 @@ internal static class ScenarioEndpoints {
     /// the activity.
     /// </returns>
     private static Activity? StartScenarioActivity(
-        RunScenarioRequest request) {
-        ActivityTagsCollection tags = new() {
+        RunScenarioRequest request)
+    {
+        ActivityTagsCollection tags = new()
+        {
             [ScenarioInstrumentation.TagNames.ScenarioRun] = true,
             [ScenarioInstrumentation.TagNames.ScenarioKind] = request.Scenario.ToString(),
             [ScenarioInstrumentation.TagNames.ProductId] = request.ProductId,

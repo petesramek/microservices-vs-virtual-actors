@@ -6,7 +6,8 @@ using Workbench.Gateway.Internal.Runners.Abstraction;
 /// <summary>
 /// Provides dependency-injection registration for scenario runner services.
 /// </summary>
-public static class ScenarioRunnerServiceCollectionExtensions {
+public static class ScenarioRunnerServiceCollectionExtensions
+{
     /// <summary>
     /// Registers the scenario-specific runners and the provider that resolves a
     /// runner for a requested scenario.
@@ -22,7 +23,8 @@ public static class ScenarioRunnerServiceCollectionExtensions {
     /// <paramref name="services"/> is <see langword="null"/>.
     /// </exception>
     public static IServiceCollection AddScenarioRunners(
-        this IServiceCollection services) {
+        this IServiceCollection services)
+    {
         ArgumentNullException.ThrowIfNull(services);
 
         return services

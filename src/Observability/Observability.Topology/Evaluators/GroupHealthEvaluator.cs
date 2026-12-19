@@ -15,7 +15,8 @@ namespace Observability.Topology.Evaluators;
 /// Member observations are aggregated by the configured
 /// <see cref="IHealthStatusEvaluator"/>.
 /// </remarks>
-public sealed class GroupHealthEvaluator : IGroupHealthEvaluator {
+public sealed class GroupHealthEvaluator : IGroupHealthEvaluator
+{
     /// <summary>
     /// Provides the shared health-status aggregation policy.
     /// </summary>
@@ -32,7 +33,8 @@ public sealed class GroupHealthEvaluator : IGroupHealthEvaluator {
     /// <paramref name="healthStatusEvaluator"/> is <see langword="null"/>.
     /// </exception>
     public GroupHealthEvaluator(
-        IHealthStatusEvaluator healthStatusEvaluator) {
+        IHealthStatusEvaluator healthStatusEvaluator)
+    {
         ArgumentNullException.ThrowIfNull(healthStatusEvaluator);
         _healthStatusEvaluator = healthStatusEvaluator;
     }
@@ -52,7 +54,8 @@ public sealed class GroupHealthEvaluator : IGroupHealthEvaluator {
     /// </exception>
     public HealthStatus Evaluate(
         TopologyGroupDefinition group,
-        IReadOnlyCollection<TopologyNodeSnapshot> nodes) {
+        IReadOnlyCollection<TopologyNodeSnapshot> nodes)
+    {
         ArgumentNullException.ThrowIfNull(group);
         ArgumentNullException.ThrowIfNull(nodes);
 
@@ -60,7 +63,8 @@ public sealed class GroupHealthEvaluator : IGroupHealthEvaluator {
             CreateHealthIndex(nodes);
         var memberStatuses = new HealthStatus[group.NodeIds.Count];
 
-        for (int index = 0; index < group.NodeIds.Count; index++) {
+        for (int index = 0; index < group.NodeIds.Count; index++)
+        {
             string nodeId = group.NodeIds[index];
             memberStatuses[index] = healthByNode.GetValueOrDefault(
                 nodeId,
@@ -81,11 +85,13 @@ public sealed class GroupHealthEvaluator : IGroupHealthEvaluator {
     /// the producing pipeline.
     /// </remarks>
     private static Dictionary<string, HealthStatus> CreateHealthIndex(
-        IReadOnlyCollection<TopologyNodeSnapshot> nodes) {
+        IReadOnlyCollection<TopologyNodeSnapshot> nodes)
+    {
         var healthByNode = new Dictionary<string, HealthStatus>(
             StringComparer.Ordinal);
 
-        foreach (TopologyNodeSnapshot node in nodes) {
+        foreach (TopologyNodeSnapshot node in nodes)
+        {
             healthByNode.TryAdd(node.Id, node.Health);
         }
 

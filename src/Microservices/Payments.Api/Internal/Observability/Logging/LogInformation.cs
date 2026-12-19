@@ -5,7 +5,8 @@ using Microsoft.Extensions.Logging;
 /// <summary>
 /// Defines source-generated informational log messages for payment operations.
 /// </summary>
-internal static partial class LogInformation {
+internal static partial class LogInformation
+{
     /// <summary>
     /// Defines the log level shared by the messages in this class.
     /// </summary>

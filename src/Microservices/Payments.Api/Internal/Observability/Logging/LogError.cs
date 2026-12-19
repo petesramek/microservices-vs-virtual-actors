@@ -5,7 +5,8 @@ using Microsoft.Extensions.Logging;
 /// <summary>
 /// Defines source-generated error log messages for payment operations.
 /// </summary>
-internal static partial class LogError {
+internal static partial class LogError
+{
     /// <summary>
     /// Defines the log level shared by the messages in this class.
     /// </summary>

@@ -14,7 +14,8 @@ using Workbench.Contracts.Payments;
 /// pipeline.
 /// </param>
 public sealed class HttpPaymentsClient(HttpClient httpClient)
-    : IPaymentsClient {
+    : IPaymentsClient
+{
     /// <inheritdoc />
     /// <exception cref="HttpRequestException">
     /// The request fails, or the response has a non-success status code.
@@ -24,10 +25,12 @@ public sealed class HttpPaymentsClient(HttpClient httpClient)
     /// </exception>
     public async Task<AuthorizePaymentResponse> AuthorizeAsync(
         AuthorizePaymentRequest request,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = new(
             HttpMethod.Post,
-            "/api/payments/authorize") {
+            "/api/payments/authorize")
+        {
             Content = JsonContent.Create(request),
         };
 

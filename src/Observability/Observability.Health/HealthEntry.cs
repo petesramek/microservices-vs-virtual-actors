@@ -8,7 +8,8 @@ namespace Observability.Health;
 /// this entry. Diagnostic descriptions may be exposed by a health endpoint and
 /// therefore should not contain secrets or sensitive implementation details.
 /// </remarks>
-public sealed record HealthEntry {
+public sealed record HealthEntry
+{
     /// <summary>
     /// Initializes a new instance of the <see cref="HealthEntry"/> class.
     /// </summary>
@@ -25,7 +26,8 @@ public sealed record HealthEntry {
     public HealthEntry(
         HealthStatus status,
         string? description,
-        long durationMilliseconds) {
+        long durationMilliseconds)
+    {
         ArgumentOutOfRangeException.ThrowIfNegative(durationMilliseconds);
 
         Status = status;

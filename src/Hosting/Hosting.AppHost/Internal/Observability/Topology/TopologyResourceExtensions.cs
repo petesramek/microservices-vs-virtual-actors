@@ -16,7 +16,8 @@ using System.Text.Json;
 /// The generated environment-variable names use double underscores to model
 /// hierarchical .NET configuration keys.
 /// </remarks>
-internal static class TopologyResourceExtensions {
+internal static class TopologyResourceExtensions
+{
     /// <summary>
     /// Identifies the environment variable that contains the serialized
     /// topology definition.
@@ -74,7 +75,8 @@ internal static class TopologyResourceExtensions {
         this IDistributedApplicationBuilder builder,
         TResource topologyProvider,
         Action<TopologyBuilder> configure)
-        where TResource : IResourceWithEndpoints, IResourceWithEnvironment {
+        where TResource : IResourceWithEndpoints, IResourceWithEnvironment
+    {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(topologyProvider);
         ArgumentNullException.ThrowIfNull(configure);
@@ -113,11 +115,13 @@ internal static class TopologyResourceExtensions {
     /// <exception cref="InvalidOperationException">
     /// <paramref name="definition"/> contains one or more validation errors.
     /// </exception>
-    private static void EnsureValid(TopologyDefinition definition) {
+    private static void EnsureValid(TopologyDefinition definition)
+    {
         TopologyValidator validator = new();
         TopologyValidationResult result = TopologyValidator.Validate(definition);
 
-        if (result.IsValid) {
+        if (result.IsValid)
+        {
             return;
         }
 
@@ -149,8 +153,10 @@ internal static class TopologyResourceExtensions {
     private static void AddAspireVisualGroups(
         IDistributedApplicationBuilder builder,
         TopologyBuilder topology,
-        IReadOnlyCollection<TopologyGroupDefinition> groups) {
-        foreach (TopologyGroupDefinition group in groups) {
+        IReadOnlyCollection<TopologyGroupDefinition> groups)
+    {
+        foreach (TopologyGroupDefinition group in groups)
+        {
             IResourceWithEndpoints[] resources = group.NodeIds
                 .Select(topology.TryGetProjectResource)
                 .Where(static resource => resource is not null)
@@ -158,7 +164,8 @@ internal static class TopologyResourceExtensions {
                 .DistinctBy(static resource => resource.Name, StringComparer.Ordinal)
                 .ToArray();
 
-            if (resources.Length == 0) {
+            if (resources.Length == 0)
+            {
                 continue;
             }
 
@@ -197,9 +204,12 @@ internal static class TopologyResourceExtensions {
         IResourceBuilder<TResource> topologyProvider,
         TopologyBuilder topology,
         IReadOnlyCollection<TopologyNodeDefinition> nodes)
-        where TResource : IResourceWithEnvironment {
-        foreach (TopologyNodeDefinition node in nodes) {
-            if (node.Kind != TopologyNodeKind.Service) {
+        where TResource : IResourceWithEnvironment
+    {
+        foreach (TopologyNodeDefinition node in nodes)
+        {
+            if (node.Kind != TopologyNodeKind.Service)
+            {
                 continue;
             }
 
@@ -232,7 +242,8 @@ internal static class TopologyResourceExtensions {
     /// </returns>
     private static string CreateConfigurationName(
         string prefix,
-        string nodeId) {
+        string nodeId)
+    {
         return string.Join(
             "__",
             prefix,

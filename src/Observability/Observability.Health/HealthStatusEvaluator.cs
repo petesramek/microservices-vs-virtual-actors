@@ -14,7 +14,8 @@ using Observability.Health.Abstraction;
 /// observation is unhealthy; and a collection containing only unknown
 /// observations is unknown.
 /// </remarks>
-public sealed class HealthStatusEvaluator : IHealthStatusEvaluator {
+public sealed class HealthStatusEvaluator : IHealthStatusEvaluator
+{
     /// <summary>
     /// Evaluates the aggregate health represented by the supplied observations.
     /// </summary>
@@ -31,10 +32,12 @@ public sealed class HealthStatusEvaluator : IHealthStatusEvaluator {
     /// <see cref="HealthStatus"/> value.
     /// </exception>
     public HealthStatus Evaluate(
-        IReadOnlyCollection<HealthStatus> statuses) {
+        IReadOnlyCollection<HealthStatus> statuses)
+    {
         ArgumentNullException.ThrowIfNull(statuses);
 
-        if (statuses.Count == 0) {
+        if (statuses.Count == 0)
+        {
             return HealthStatus.Unknown;
         }
 
@@ -43,8 +46,10 @@ public sealed class HealthStatusEvaluator : IHealthStatusEvaluator {
         int degradedCount = 0;
         int unhealthyCount = 0;
 
-        foreach (HealthStatus status in statuses) {
-            switch (status) {
+        foreach (HealthStatus status in statuses)
+        {
+            switch (status)
+            {
                 case HealthStatus.Starting:
                     hasStarting = true;
                     break;
@@ -67,15 +72,18 @@ public sealed class HealthStatusEvaluator : IHealthStatusEvaluator {
             }
         }
 
-        if (hasStarting) {
+        if (hasStarting)
+        {
             return HealthStatus.Starting;
         }
 
-        if (healthyCount == statuses.Count) {
+        if (healthyCount == statuses.Count)
+        {
             return HealthStatus.Healthy;
         }
 
-        if (healthyCount > 0 || degradedCount > 0) {
+        if (healthyCount > 0 || degradedCount > 0)
+        {
             return HealthStatus.Degraded;
         }
 

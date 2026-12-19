@@ -14,7 +14,8 @@ using Workbench.Contracts.Payments;
 /// <summary>
 /// Provides endpoint-registration methods for the Payments API.
 /// </summary>
-internal static class EndpointRouteBuilderExtensions {
+internal static class EndpointRouteBuilderExtensions
+{
     /// <summary>
     /// Identifies the logger category used by payment authorization endpoints.
     /// </summary>
@@ -33,7 +34,8 @@ internal static class EndpointRouteBuilderExtensions {
     /// <paramref name="endpoints"/> is <see langword="null"/>.
     /// </exception>
     public static IEndpointRouteBuilder MapPaymentsEndpoints(
-        this IEndpointRouteBuilder endpoints) {
+        this IEndpointRouteBuilder endpoints)
+    {
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapGet("/", GetServiceInformation);
@@ -56,8 +58,10 @@ internal static class EndpointRouteBuilderExtensions {
     /// Returns identifying information for the Payments API.
     /// </summary>
     /// <returns>An HTTP 200 response containing the service name and phase.</returns>
-    private static IResult GetServiceInformation() {
-        return Results.Ok(new {
+    private static IResult GetServiceInformation()
+    {
+        return Results.Ok(new
+        {
             Name = "Payments API",
             Phase = "Microservices",
         });
@@ -84,7 +88,8 @@ internal static class EndpointRouteBuilderExtensions {
         AuthorizePaymentRequest request,
         PaymentsDbContext db,
         ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken)
+    {
 
         ILogger logger = loggerFactory.CreateLogger(AuthorizationLoggerCategory);
 
@@ -99,7 +104,8 @@ internal static class EndpointRouteBuilderExtensions {
             cancellationToken)
             .ConfigureAwait(false);
 
-        if (existing is not null) {
+        if (existing is not null)
+        {
             return CreateAuthorizationResult(
                 logger,
                 existing.PaymentId,
@@ -130,7 +136,8 @@ internal static class EndpointRouteBuilderExtensions {
             Guid paymentId,
             Guid orderId,
             bool isAuthorized,
-            string? authorizationReason) {
+            string? authorizationReason)
+        {
 
             endpointLogger.PaymentAuthorizationCompleted(
                 paymentId,
@@ -146,7 +153,8 @@ internal static class EndpointRouteBuilderExtensions {
         static Task<PaymentAttempt?> FindExistingAttemptAsync(
             PaymentsDbContext database,
             AuthorizePaymentRequest authorizationRequest,
-            CancellationToken token) {
+            CancellationToken token)
+        {
 
             return database.PaymentAttempts
                 .AsNoTracking()
@@ -161,9 +169,11 @@ internal static class EndpointRouteBuilderExtensions {
         static PaymentAttempt CreatePaymentAttempt(
             AuthorizePaymentRequest authorizationRequest,
             bool isAuthorized,
-            string? authorizationReason) {
+            string? authorizationReason)
+        {
 
-            return new PaymentAttempt {
+            return new PaymentAttempt
+            {
                 RunId = authorizationRequest.RunId,
                 PaymentId = authorizationRequest.PaymentId,
                 OrderId = authorizationRequest.OrderId,
@@ -178,7 +188,8 @@ internal static class EndpointRouteBuilderExtensions {
         static async Task SavePaymentAttemptAsync(
             PaymentsDbContext database,
             PaymentAttempt paymentAttempt,
-            CancellationToken token) {
+            CancellationToken token)
+        {
 
             database.PaymentAttempts
                 .Add(paymentAttempt);

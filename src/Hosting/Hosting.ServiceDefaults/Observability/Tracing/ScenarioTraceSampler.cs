@@ -23,7 +23,8 @@ using OpenTelemetry.Trace;
 /// are available to the sampler.
 /// </para>
 /// </remarks>
-public sealed class ScenarioTraceSampler : Sampler {
+public sealed class ScenarioTraceSampler : Sampler
+{
     /// <summary>
     /// Determines whether a span should be recorded and sampled as a scenario
     /// trace root.
@@ -41,7 +42,8 @@ public sealed class ScenarioTraceSampler : Sampler {
     /// Boolean <see langword="true"/> rather than a textual representation.
     /// </remarks>
     public override SamplingResult ShouldSample(
-        in SamplingParameters samplingParameters) {
+        in SamplingParameters samplingParameters)
+    {
         bool isScenarioTraceRoot = samplingParameters.Tags?.Any(
             static tag =>
                 (tag.Key.Equals(ScenarioInstrumentation.TagNames.ScenarioRun, StringComparison.Ordinal))

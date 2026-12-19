@@ -16,7 +16,8 @@ using Workbench.Contracts.Orders;
 /// reserves inventory, requests payment authorization, compensates the
 /// reservation when payment is rejected, and then persists the terminal result.
 /// </remarks>
-public sealed class OrderGrain : Grain, IOrderGrain {
+public sealed class OrderGrain : Grain, IOrderGrain
+{
     /// <summary>
     /// Identifies the persisted order state within the grain activation.
     /// </summary>
@@ -38,7 +39,8 @@ public sealed class OrderGrain : Grain, IOrderGrain {
     /// <param name="state">The persistent order state accessor.</param>
     public OrderGrain(
         [PersistentState(StateName, StorageProviderName)]
-        IPersistentState<OrderState> state) {
+        IPersistentState<OrderState> state)
+    {
         _state = state;
     }
 
@@ -54,7 +56,8 @@ public sealed class OrderGrain : Grain, IOrderGrain {
         string customerId,
         string productId,
         int quantity,
-        bool simulatePaymentFailure) {
+        bool simulatePaymentFailure)
+    {
         return PlaceCoreAsync(
             this.GetPrimaryKey(),
             runId: null,
@@ -73,7 +76,8 @@ public sealed class OrderGrain : Grain, IOrderGrain {
         string customerId,
         string productId,
         int quantity,
-        bool simulatePaymentFailure) {
+        bool simulatePaymentFailure)
+    {
         return PlaceCoreAsync(
             orderId,
             runId,
@@ -91,8 +95,10 @@ public sealed class OrderGrain : Grain, IOrderGrain {
         string customerId,
         string productId,
         int quantity,
-        bool simulatePaymentFailure) {
-        if (_state.State.Result is not null) {
+        bool simulatePaymentFailure)
+    {
+        if (_state.State.Result is not null)
+        {
             return _state.State.Result;
         }
 
@@ -106,7 +112,8 @@ public sealed class OrderGrain : Grain, IOrderGrain {
             .ReserveAsync(reservationId, orderId, quantity)
             .ConfigureAwait(true);
 
-        if (!reservation.Reserved) {
+        if (!reservation.Reserved)
+        {
             return await SaveResultAsync(
                 new GrainOrderResult(
                     orderId,
@@ -127,7 +134,8 @@ public sealed class OrderGrain : Grain, IOrderGrain {
                 simulatePaymentFailure)
             .ConfigureAwait(true);
 
-        if (!authorization.Authorized) {
+        if (!authorization.Authorized)
+        {
             await inventory
                 .ReleaseAsync(reservationId)
                 .ConfigureAwait(true);
@@ -151,7 +159,8 @@ public sealed class OrderGrain : Grain, IOrderGrain {
     /// Returns the persisted terminal result currently held by the active grain,
     /// or <see langword="null"/> when the workflow has not completed.
     /// </remarks>
-    public Task<GrainOrderResult?> GetAsync() {
+    public Task<GrainOrderResult?> GetAsync()
+    {
         return Task.FromResult(_state.State.Result);
     }
 
@@ -161,7 +170,8 @@ public sealed class OrderGrain : Grain, IOrderGrain {
     /// <param name="result">The terminal result to persist.</param>
     /// <returns>The persisted terminal result.</returns>
     private async Task<GrainOrderResult> SaveResultAsync(
-        GrainOrderResult result) {
+        GrainOrderResult result)
+    {
         _state.State.Result = result;
 
         await _state

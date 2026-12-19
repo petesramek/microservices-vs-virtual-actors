@@ -4,11 +4,13 @@ namespace Hosting.AppHost.Internal.Constants;
 /// Contains stable identifiers and display names for topology nodes and visual
 /// groups.
 /// </summary>
-internal static class TopologyIds {
+internal static class TopologyIds
+{
     /// <summary>
     /// Contains display labels for service nodes in the topology graph.
     /// </summary>
-    internal static class ServiceLabels {
+    internal static class ServiceLabels
+    {
         public const string WorkbenchUi = "Workbench UI";
         public const string WorkbenchGateway = "Workbench API";
         public const string OrdersApi = "Orders API";
@@ -21,7 +23,8 @@ internal static class TopologyIds {
     /// <summary>
     /// Contains identifiers and display names for non-project storage nodes.
     /// </summary>
-    internal static class Storage {
+    internal static class Storage
+    {
         public const string OrdersDatabaseId = "orders-database";
         public const string OrdersDatabaseLabel = "Orders Database";
 
@@ -38,7 +41,8 @@ internal static class TopologyIds {
     /// <summary>
     /// Contains identifiers and display names for visual topology groups.
     /// </summary>
-    internal static class Groups {
+    internal static class Groups
+    {
         public const string WorkbenchId = "workbench";
         public const string WorkbenchLabel = "Workbench";
 

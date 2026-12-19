@@ -4,7 +4,8 @@ namespace Workbench.Gateway.Internal.Extensions;
 /// Provides application-pipeline extensions for correlation identifier
 /// handling.
 /// </summary>
-internal static class CorrelationIdApplicationBuilderExtensions {
+internal static class CorrelationIdApplicationBuilderExtensions
+{
     /// <summary>
     /// Identifies the HTTP request and response header that carries the
     /// correlation identifier.
@@ -31,15 +32,18 @@ internal static class CorrelationIdApplicationBuilderExtensions {
     /// <paramref name="app"/> is <see langword="null"/>.
     /// </exception>
     public static IApplicationBuilder UseCorrelationId(
-        this IApplicationBuilder app) {
+        this IApplicationBuilder app)
+    {
         ArgumentNullException.ThrowIfNull(app);
 
-        app.Use(async (context, next) => {
+        app.Use(async (context, next) =>
+        {
             string? correlationId = context.Request
                 .Headers[CorrelationIdHeader]
                 .FirstOrDefault();
 
-            if (string.IsNullOrWhiteSpace(correlationId)) {
+            if (string.IsNullOrWhiteSpace(correlationId))
+            {
                 correlationId = $"run-{Guid.NewGuid():N}";
             }
 
@@ -51,13 +55,17 @@ internal static class CorrelationIdApplicationBuilderExtensions {
                 .CreateLogger("Workbench.Gateway");
 
             using IDisposable? scope = logger.BeginScope(
-                new Dictionary<string, object>(StringComparer.Ordinal) {
+                new Dictionary<string, object>(StringComparer.Ordinal)
+                {
                     ["CorrelationId"] = correlationId,
                 });
 
-            try {
+            try
+            {
                 await next(context).ConfigureAwait(false);
-            } finally {
+            }
+            finally
+            {
                 CorrelationIdContext.CurrentId = null;
             }
         });
@@ -69,7 +77,8 @@ internal static class CorrelationIdApplicationBuilderExtensions {
     /// Provides access to the correlation identifier associated with the current
     /// asynchronous execution flow.
     /// </summary>
-    internal static class CorrelationIdContext {
+    internal static class CorrelationIdContext
+    {
         /// <summary>
         /// Stores the correlation identifier for the current asynchronous
         /// execution context.
@@ -84,7 +93,8 @@ internal static class CorrelationIdApplicationBuilderExtensions {
         /// The current correlation identifier, or <see langword="null"/> when no
         /// correlation scope is active.
         /// </value>
-        public static string? CurrentId {
+        public static string? CurrentId
+        {
             get => Current.Value;
             set => Current.Value = value;
         }

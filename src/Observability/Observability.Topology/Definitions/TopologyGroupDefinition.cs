@@ -13,7 +13,8 @@ using System.Collections.ObjectModel;
 /// stable after construction.
 /// Graph invariants are enforced by the topology validator.
 /// </remarks>
-public sealed record TopologyGroupDefinition {
+public sealed record TopologyGroupDefinition
+{
     /// <summary>
     /// Initializes a new instance of the <see cref="TopologyGroupDefinition"/>
     /// class.
@@ -33,7 +34,8 @@ public sealed record TopologyGroupDefinition {
     public TopologyGroupDefinition(
         string id,
         string displayName,
-        IReadOnlyList<string> nodeIds) {
+        IReadOnlyList<string> nodeIds)
+    {
         ArgumentNullException.ThrowIfNull(nodeIds);
 
         Id = id;

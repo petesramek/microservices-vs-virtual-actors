@@ -9,7 +9,8 @@ using System.Collections.ObjectModel;
 /// The producer supplies the aggregate status according to its health policy;
 /// this contract does not recalculate it from individual entries.
 /// </remarks>
-public sealed record HealthReport {
+public sealed record HealthReport
+{
     /// <summary>
     /// Initializes a new instance of the <see cref="HealthReport"/> class.
     /// </summary>
@@ -29,7 +30,8 @@ public sealed record HealthReport {
     public HealthReport(
         HealthStatus status,
         long durationMilliseconds,
-        IReadOnlyDictionary<string, HealthEntry> entries) {
+        IReadOnlyDictionary<string, HealthEntry> entries)
+    {
         ArgumentOutOfRangeException.ThrowIfNegative(durationMilliseconds);
         ArgumentNullException.ThrowIfNull(entries);
 

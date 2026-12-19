@@ -31,7 +31,8 @@ using FrameworkHealthStatus = Microsoft.Extensions.Diagnostics.HealthChecks.Heal
 /// shared health endpoints. Export through OTLP is enabled only when
 /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is configured.
 /// </remarks>
-public static class ServiceDefaultsExtensions {
+public static class ServiceDefaultsExtensions
+{
     /// <summary>
     /// Defines the JSON serialization contract for readiness health reports.
     /// </summary>
@@ -40,7 +41,8 @@ public static class ServiceDefaultsExtensions {
     /// serialized as strings.
     /// </remarks>
     private static readonly JsonSerializerOptions HealthJsonSerializerOptions =
-        new(JsonSerializerDefaults.Web) {
+        new(JsonSerializerDefaults.Web)
+        {
             Converters = {
                 new JsonStringEnumConverter(),
             },
@@ -64,7 +66,8 @@ public static class ServiceDefaultsExtensions {
     /// </exception>
     public static TBuilder AddServiceDefaults<TBuilder>(
         this TBuilder builder)
-        where TBuilder : IHostApplicationBuilder {
+        where TBuilder : IHostApplicationBuilder
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.Services
@@ -90,7 +93,8 @@ public static class ServiceDefaultsExtensions {
         builder.AddDefaultHealthChecks();
         builder.Services.AddServiceDiscovery();
 
-        builder.Services.ConfigureHttpClientDefaults(httpClientBuilder => {
+        builder.Services.ConfigureHttpClientDefaults(httpClientBuilder =>
+        {
             httpClientBuilder.AddStandardResilienceHandler();
             httpClientBuilder.AddServiceDiscovery();
         });
@@ -117,7 +121,8 @@ public static class ServiceDefaultsExtensions {
     /// </exception>
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(
         this TBuilder builder)
-        where TBuilder : IHostApplicationBuilder {
+        where TBuilder : IHostApplicationBuilder
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         ObservabilityOptions observabilityOptions =
@@ -152,28 +157,35 @@ public static class ServiceDefaultsExtensions {
     /// <param name="metricSources">The configured metric-source flags.</param>
     private static void ConfigureMetrics(
         MeterProviderBuilder metrics,
-        MetricSource metricSources) {
-        if (metricSources.HasFlag(MetricSource.AspNetCore)) {
+        MetricSource metricSources)
+    {
+        if (metricSources.HasFlag(MetricSource.AspNetCore))
+        {
             metrics.AddAspNetCoreInstrumentation();
         }
 
-        if (metricSources.HasFlag(MetricSource.HttpClient)) {
+        if (metricSources.HasFlag(MetricSource.HttpClient))
+        {
             metrics.AddHttpClientInstrumentation();
         }
 
-        if (metricSources.HasFlag(MetricSource.Runtime)) {
+        if (metricSources.HasFlag(MetricSource.Runtime))
+        {
             metrics.AddRuntimeInstrumentation();
         }
 
-        if (metricSources.HasFlag(MetricSource.EntityFrameworkCore)) {
+        if (metricSources.HasFlag(MetricSource.EntityFrameworkCore))
+        {
             metrics.AddMeter(InstrumentationNames.EntityFrameworkCoreMeter);
         }
 
-        if (metricSources.HasFlag(MetricSource.MicrosoftOrleans)) {
+        if (metricSources.HasFlag(MetricSource.MicrosoftOrleans))
+        {
             metrics.AddMeter(InstrumentationNames.OrleansMeter);
         }
 
-        if (metricSources.HasFlag(MetricSource.Scenario)) {
+        if (metricSources.HasFlag(MetricSource.Scenario))
+        {
             metrics.AddMeter(ScenarioInstrumentation.MeterName);
         }
     }
@@ -190,8 +202,10 @@ public static class ServiceDefaultsExtensions {
     private static void ConfigureTracing(
         TracerProviderBuilder tracing,
         ObservabilityOptions options,
-        string applicationName) {
-        if (options.TraceMode == TraceCollectionMode.ScenarioOnly) {
+        string applicationName)
+    {
+        if (options.TraceMode == TraceCollectionMode.ScenarioOnly)
+        {
             tracing.SetSampler(
                 new ParentBasedSampler(
                     new ScenarioTraceSampler()));
@@ -199,16 +213,20 @@ public static class ServiceDefaultsExtensions {
 
         tracing.AddSource(applicationName);
 
-        if (options.TraceSources.HasFlag(TraceSource.Scenario)) {
+        if (options.TraceSources.HasFlag(TraceSource.Scenario))
+        {
             tracing.AddSource(ScenarioInstrumentation.ActivitySourceName);
         }
 
-        if (options.TraceSources.HasFlag(TraceSource.MicrosoftOrleans)) {
+        if (options.TraceSources.HasFlag(TraceSource.MicrosoftOrleans))
+        {
             tracing.AddSource(InstrumentationNames.OrleansActivitySource);
         }
 
-        if (options.TraceSources.HasFlag(TraceSource.AspNetCore)) {
-            tracing.AddAspNetCoreInstrumentation(instrumentation => {
+        if (options.TraceSources.HasFlag(TraceSource.AspNetCore))
+        {
+            tracing.AddAspNetCoreInstrumentation(instrumentation =>
+            {
                 instrumentation.Filter = context =>
                     ShouldTraceServerRequest(
                         context,
@@ -216,8 +234,10 @@ public static class ServiceDefaultsExtensions {
             });
         }
 
-        if (options.TraceSources.HasFlag(TraceSource.HttpClient)) {
-            tracing.AddHttpClientInstrumentation(instrumentation => {
+        if (options.TraceSources.HasFlag(TraceSource.HttpClient))
+        {
+            tracing.AddHttpClientInstrumentation(instrumentation =>
+            {
                 instrumentation.FilterHttpRequestMessage = request =>
                     ShouldTraceClientRequest(
                         request,
@@ -225,7 +245,8 @@ public static class ServiceDefaultsExtensions {
             });
         }
 
-        if (options.TraceSources.HasFlag(TraceSource.EntityFrameworkCore)) {
+        if (options.TraceSources.HasFlag(TraceSource.EntityFrameworkCore))
+        {
             tracing.AddEntityFrameworkCoreInstrumentation();
         }
     }
@@ -245,7 +266,8 @@ public static class ServiceDefaultsExtensions {
     /// </exception>
     public static TBuilder AddDefaultHealthChecks<TBuilder>(
         this TBuilder builder)
-        where TBuilder : IHostApplicationBuilder {
+        where TBuilder : IHostApplicationBuilder
+    {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.Services
@@ -272,17 +294,20 @@ public static class ServiceDefaultsExtensions {
     /// <paramref name="app"/> is <see langword="null"/>.
     /// </exception>
     public static WebApplication MapDefaultEndpoints(
-        this WebApplication app) {
+        this WebApplication app)
+    {
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapHealthChecks(
             EndpointDefaults.ReadinessPath,
-            new FrameworkHealthCheckOptions {
+            new FrameworkHealthCheckOptions
+            {
                 ResponseWriter = WriteHealthReportAsync,
             });
         app.MapHealthChecks(
             EndpointDefaults.LivenessPath,
-            new FrameworkHealthCheckOptions {
+            new FrameworkHealthCheckOptions
+            {
                 Predicate = registration =>
                     registration.Tags.Contains(HealthDefaults.LivenessTag),
             });
@@ -303,7 +328,8 @@ public static class ServiceDefaultsExtensions {
     /// </remarks>
     private static Task WriteHealthReportAsync(
         HttpContext context,
-        FrameworkHealthReport report) {
+        FrameworkHealthReport report)
+    {
         HealthReport response = new(
             MapHealthStatus(report.Status),
             ToMilliseconds(report.TotalDuration),
@@ -330,8 +356,10 @@ public static class ServiceDefaultsExtensions {
     /// for an unrecognized value.
     /// </returns>
     private static HealthStatus MapHealthStatus(
-        FrameworkHealthStatus status) {
-        return status switch {
+        FrameworkHealthStatus status)
+    {
+        return status switch
+        {
             FrameworkHealthStatus.Healthy => HealthStatus.Healthy,
             FrameworkHealthStatus.Degraded => HealthStatus.Degraded,
             FrameworkHealthStatus.Unhealthy => HealthStatus.Unhealthy,
@@ -348,7 +376,8 @@ public static class ServiceDefaultsExtensions {
     /// The duration in milliseconds, rounded upward to avoid reporting a
     /// positive sub-millisecond duration as zero.
     /// </returns>
-    private static long ToMilliseconds(TimeSpan duration) {
+    private static long ToMilliseconds(TimeSpan duration)
+    {
         return (long)Math.Ceiling(duration.TotalMilliseconds);
     }
 
@@ -365,7 +394,8 @@ public static class ServiceDefaultsExtensions {
     private static bool HasOnlyDefinedFlags<TEnum>(
         TEnum value,
         TEnum all)
-        where TEnum : struct, Enum {
+        where TEnum : struct, Enum
+    {
         ulong valueBits = Convert.ToUInt64(value, CultureInfo.InvariantCulture);
         ulong allBits = Convert.ToUInt64(all, CultureInfo.InvariantCulture);
         return (valueBits & ~allBits) == 0;
@@ -383,9 +413,11 @@ public static class ServiceDefaultsExtensions {
     /// </remarks>
     private static TBuilder AddOpenTelemetryExporters<TBuilder>(
         this TBuilder builder)
-        where TBuilder : IHostApplicationBuilder {
+        where TBuilder : IHostApplicationBuilder
+    {
         if (!string.IsNullOrWhiteSpace(
-            builder.Configuration[ConfigurationKeys.OtlpExporterEndpoint])) {
+            builder.Configuration[ConfigurationKeys.OtlpExporterEndpoint]))
+        {
             builder.Services
                 .AddOpenTelemetry()
                 .UseOtlpExporter();
@@ -407,12 +439,15 @@ public static class ServiceDefaultsExtensions {
     /// </returns>
     private static bool ShouldTraceServerRequest(
         HttpContext context,
-        TraceCollectionMode traceMode) {
-        if (IsHealthRequest(context.Request.Path)) {
+        TraceCollectionMode traceMode)
+    {
+        if (IsHealthRequest(context.Request.Path))
+        {
             return false;
         }
 
-        if (traceMode == TraceCollectionMode.Full) {
+        if (traceMode == TraceCollectionMode.Full)
+        {
             return true;
         }
 
@@ -434,7 +469,8 @@ public static class ServiceDefaultsExtensions {
     /// </returns>
     private static bool ShouldTraceClientRequest(
         HttpRequestMessage request,
-        TraceCollectionMode traceMode) {
+        TraceCollectionMode traceMode)
+    {
         return traceMode == TraceCollectionMode.Full
             || request.Headers.Contains(
                 ScenarioInstrumentation.Headers.ScenarioRun);
@@ -448,7 +484,8 @@ public static class ServiceDefaultsExtensions {
     /// <see langword="true"/> when the path starts with the readiness or
     /// liveness endpoint path; otherwise <see langword="false"/>.
     /// </returns>
-    private static bool IsHealthRequest(PathString requestPath) {
+    private static bool IsHealthRequest(PathString requestPath)
+    {
         return requestPath.StartsWithSegments(EndpointDefaults.ReadinessPath, StringComparison.OrdinalIgnoreCase)
             || requestPath.StartsWithSegments(EndpointDefaults.LivenessPath, StringComparison.OrdinalIgnoreCase);
     }
@@ -456,7 +493,8 @@ public static class ServiceDefaultsExtensions {
     /// <summary>
     /// Contains the shared health-check names, tags, and endpoint paths.
     /// </summary>
-    private static class HealthDefaults {
+    private static class HealthDefaults
+    {
         /// <summary>
         /// Identifies the readiness health endpoint.
         /// </summary>
@@ -481,7 +519,8 @@ public static class ServiceDefaultsExtensions {
     /// <summary>
     /// Contains stable names used to select framework instrumentation.
     /// </summary>
-    private static class InstrumentationNames {
+    private static class InstrumentationNames
+    {
         /// <summary>
         /// Identifies the meter that emits Entity Framework Core metrics.
         /// </summary>
@@ -501,7 +540,8 @@ public static class ServiceDefaultsExtensions {
     /// <summary>
     /// Contains configuration keys consumed by the shared hosting defaults.
     /// </summary>
-    private static class ConfigurationKeys {
+    private static class ConfigurationKeys
+    {
         /// <summary>
         /// Identifies the setting that enables OTLP export.
         /// </summary>
@@ -511,7 +551,8 @@ public static class ServiceDefaultsExtensions {
     /// <summary>
     /// Contains routing values used to identify scenario trace traffic.
     /// </summary>
-    private static class ScenarioDefaults {
+    private static class ScenarioDefaults
+    {
         /// <summary>
         /// Identifies the scenario execution endpoint used for scenario-only
         /// trace collection.

@@ -16,7 +16,8 @@ using System.Diagnostics.CodeAnalysis;
     "Design",
     "MA0048:File name must match type name",
     Justification = "AppHost.cs is default filename for Aspire hosting project.")]
-internal static class Program {
+internal static class Program
+{
     /// <summary>
     /// Builds the distributed application model and runs the AppHost.
     /// </summary>
@@ -24,7 +25,8 @@ internal static class Program {
     /// Command-line arguments forwarded to the distributed application
     /// builder.
     /// </param>
-    private static void Main(string[] args) {
+    private static void Main(string[] args)
+    {
         IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
         Microservices microservices = builder.AddMicroservices();

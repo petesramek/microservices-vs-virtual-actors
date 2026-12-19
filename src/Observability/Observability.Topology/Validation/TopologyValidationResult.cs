@@ -8,7 +8,8 @@ namespace Observability.Topology.Validation;
 /// <see cref="IsValid"/> to <see langword="false"/>. Errors are retained in the
 /// order in which validation rules report them.
 /// </remarks>
-public sealed class TopologyValidationResult {
+public sealed class TopologyValidationResult
+{
     /// <summary>
     /// Stores validation errors in reporting order.
     /// </summary>
@@ -40,7 +41,8 @@ public sealed class TopologyValidationResult {
     /// <paramref name="error"/> is empty or consists only of white-space
     /// characters.
     /// </exception>
-    public void AddError(string error) {
+    public void AddError(string error)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(error);
 
         _errors.Add(error);

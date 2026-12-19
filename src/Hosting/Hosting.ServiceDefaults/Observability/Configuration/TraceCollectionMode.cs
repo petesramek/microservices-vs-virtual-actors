@@ -6,7 +6,8 @@ namespace Hosting.ServiceDefaults.Observability.Configuration;
 /// The collection mode controls filtering and sampling. The enabled
 /// instrumentation is selected separately through <see cref="TraceSource"/>.
 /// </remarks>
-public enum TraceCollectionMode {
+public enum TraceCollectionMode
+{
     /// <summary>
     /// Collects non-health traces from all configured trace sources.
     /// </summary>

@@ -11,19 +11,22 @@ using Xunit;
 /// Tests for the virtual actor-style order workflow.
 /// </summary>
 [Collection(OrleansClusterFixtureDefinition.Name)]
-public sealed class VirtualActorOrderWorkflowTests {
+public sealed class VirtualActorOrderWorkflowTests
+{
     private readonly OrleansClusterFixture _fixture;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VirtualActorOrderWorkflowTests"/> class.
     /// </summary>
     /// <param name="fixture">The Orleans cluster fixture.</param>
-    public VirtualActorOrderWorkflowTests(OrleansClusterFixture fixture) {
+    public VirtualActorOrderWorkflowTests(OrleansClusterFixture fixture)
+    {
         _fixture = fixture;
     }
 
     [Fact]
-    public async Task OrdersApiCompletesSuccessfulOrder() {
+    public async Task OrdersApiCompletesSuccessfulOrder()
+    {
         var productId = UniqueProductId();
         await ResetInventoryAsync(productId, 10);
 
@@ -35,7 +38,8 @@ public sealed class VirtualActorOrderWorkflowTests {
     }
 
     [Fact]
-    public async Task OrdersApiRejectsOrderWhenInventoryIsInsufficient() {
+    public async Task OrdersApiRejectsOrderWhenInventoryIsInsufficient()
+    {
         var productId = UniqueProductId();
         await ResetInventoryAsync(productId, 1);
 
@@ -48,7 +52,8 @@ public sealed class VirtualActorOrderWorkflowTests {
     }
 
     [Fact]
-    public async Task OrdersApiReleasesInventoryWhenPaymentFails() {
+    public async Task OrdersApiReleasesInventoryWhenPaymentFails()
+    {
         var productId = UniqueProductId();
         await ResetInventoryAsync(productId, 10);
 
@@ -61,7 +66,8 @@ public sealed class VirtualActorOrderWorkflowTests {
     }
 
     [Fact]
-    public async Task OrdersApiDoesNotOverReserveInventoryForConcurrentOrders() {
+    public async Task OrdersApiDoesNotOverReserveInventoryForConcurrentOrders()
+    {
         var productId = UniqueProductId();
         await ResetInventoryAsync(productId, 3);
 
@@ -78,7 +84,8 @@ public sealed class VirtualActorOrderWorkflowTests {
     }
 
     [Fact]
-    public async Task OrderGrainReturnsExistingResultForDuplicateOrder() {
+    public async Task OrderGrainReturnsExistingResultForDuplicateOrder()
+    {
         var productId = UniqueProductId();
         await ResetInventoryAsync(productId, 10);
         var orderId = Guid.NewGuid();
@@ -94,7 +101,8 @@ public sealed class VirtualActorOrderWorkflowTests {
     }
 
     [Fact]
-    public async Task ScenarioRunsKeepGrainStateIndependentAndInitializationDoesNotResetIt() {
+    public async Task ScenarioRunsKeepGrainStateIndependentAndInitializationDoesNotResetIt()
+    {
         string productId = UniqueProductId();
         Guid firstRunId = Guid.NewGuid();
         Guid secondRunId = Guid.NewGuid();
@@ -138,12 +146,14 @@ public sealed class VirtualActorOrderWorkflowTests {
         secondSnapshot.AvailableQuantity.ShouldBe(8);
     }
 
-    private async Task ResetInventoryAsync(string productId, int quantity) {
+    private async Task ResetInventoryAsync(string productId, int quantity)
+    {
         IInventoryItemGrain inventory = _fixture.Cluster.Client.GetGrain<IInventoryItemGrain>(productId);
         await inventory.ResetAsync(quantity).ConfigureAwait(false);
     }
 
-    private async Task<Ordering.Grains.Contracts.InventorySnapshot> GetInventoryAsync(string productId) {
+    private async Task<Ordering.Grains.Contracts.InventorySnapshot> GetInventoryAsync(string productId)
+    {
         IInventoryItemGrain inventory = _fixture.Cluster.Client.GetGrain<IInventoryItemGrain>(productId);
         return await inventory.GetAsync().ConfigureAwait(false);
     }
@@ -152,7 +162,8 @@ public sealed class VirtualActorOrderWorkflowTests {
         string productId,
         int quantity,
         bool simulatePaymentFailure,
-        string? idempotencyKey = null) {
+        string? idempotencyKey = null)
+    {
         IOrderGrain order = _fixture.Cluster.Client.GetGrain<IOrderGrain>(Guid.NewGuid());
         return await order.PlaceAsync(
             idempotencyKey ?? Guid.NewGuid().ToString($"N"),
@@ -162,7 +173,8 @@ $"customer-001",
             simulatePaymentFailure).ConfigureAwait(false);
     }
 
-    private static string UniqueProductId() {
+    private static string UniqueProductId()
+    {
         return $"product-{Guid.NewGuid():N}";
     }
 }

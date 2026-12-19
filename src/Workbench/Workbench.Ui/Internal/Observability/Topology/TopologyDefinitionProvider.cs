@@ -13,7 +13,8 @@ using System.Text.Json;
 /// model into this shared contract, which the UI uses to build its own health
 /// and topology views.
 /// </remarks>
-internal sealed class TopologyDefinitionProvider {
+internal sealed class TopologyDefinitionProvider
+{
     /// <summary>
     /// Initializes a new instance of the
     /// <see cref="TopologyDefinitionProvider"/> class.
@@ -25,7 +26,8 @@ internal sealed class TopologyDefinitionProvider {
     /// The topology definition is missing or cannot be deserialized.
     /// </exception>
     public TopologyDefinitionProvider(
-        IOptions<TopologyOptions> options) {
+        IOptions<TopologyOptions> options)
+    {
         ArgumentNullException.ThrowIfNull(options);
 
         string serializedDefinition = options.Value.TopologyDefinition
