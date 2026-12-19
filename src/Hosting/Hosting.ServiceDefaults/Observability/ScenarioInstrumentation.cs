@@ -124,5 +124,15 @@ public static class ScenarioInstrumentation {
         /// run.
         /// </summary>
         public const string ScenarioRun = "scenario.run";
+
+        /// <summary>
+        /// Identifies a separate scenario-state initialization trace root.
+        /// </summary>
+        public const string ScenarioInitialization = "scenario.initialization";
+
+        /// <summary>
+        /// Identifies the scenario run associated with an activity.
+        /// </summary>
+        public const string RunId = "scenario.run_id";
     }
 }

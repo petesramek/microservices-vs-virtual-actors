@@ -14,6 +14,22 @@ internal interface IScenarioRunner {
     IReadOnlySet<ScenarioKind> SupportedScenarios { get; }
 
     /// <summary>
+    /// Prepares the architecture-specific state required by a supported scenario.
+    /// </summary>
+    /// <param name="serviceClient">
+    /// The architecture service client used to initialize scenario state.
+    /// </param>
+    /// <param name="request">The scenario request to initialize.</param>
+    /// <param name="cancellationToken">
+    /// The token that cancels initialization.
+    /// </param>
+    /// <returns>A task representing initialization.</returns>
+    Task InitializeAsync(
+        IServiceClient serviceClient,
+        RunScenarioRequest request,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Executes a supported scenario through an architecture service client.
     /// </summary>
     /// <param name="serviceClient">

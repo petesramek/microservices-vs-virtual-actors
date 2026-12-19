@@ -32,7 +32,7 @@ public sealed class ScenarioResultRegressionTests {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.SuccessfulOrder, initialStock: 10, quantity: 2, concurrentRequests: 10);
 
-        ScenarioExecutionResult result = await runner.RunAsync(client, request, CancellationToken.None);
+        ScenarioExecutionResult result = await InitializeAndRunAsync(runner, client, request);
 
         result.TotalRequestSubmissions.ShouldBe(1);
         result.CompletedOrders.ShouldBe(1);
@@ -50,7 +50,7 @@ public sealed class ScenarioResultRegressionTests {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.InsufficientInventory, initialStock: 1, quantity: 2, concurrentRequests: 10);
 
-        ScenarioExecutionResult result = await runner.RunAsync(client, request, CancellationToken.None);
+        ScenarioExecutionResult result = await InitializeAndRunAsync(runner, client, request);
 
         result.TotalRequestSubmissions.ShouldBe(1);
         result.CompletedOrders.ShouldBe(0);
@@ -69,7 +69,7 @@ public sealed class ScenarioResultRegressionTests {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.PaymentFailureCompensation, initialStock: 10, quantity: 2, concurrentRequests: 10);
 
-        ScenarioExecutionResult result = await runner.RunAsync(client, request, CancellationToken.None);
+        ScenarioExecutionResult result = await InitializeAndRunAsync(runner, client, request);
 
         result.TotalRequestSubmissions.ShouldBe(1);
         result.CompletedOrders.ShouldBe(0);
@@ -88,7 +88,7 @@ public sealed class ScenarioResultRegressionTests {
         (ScenarioRunner runner, IServiceClient client) = CreateSingleOrderScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.PaymentTimeoutAfterReservation, initialStock: 10, quantity: 2, concurrentRequests: 10);
 
-        ScenarioExecutionResult result = await runner.RunAsync(client, request, CancellationToken.None);
+        ScenarioExecutionResult result = await InitializeAndRunAsync(runner, client, request);
 
         result.TotalRequestSubmissions.ShouldBe(1);
         result.CompletedOrders.ShouldBe(0);
@@ -108,7 +108,7 @@ public sealed class ScenarioResultRegressionTests {
         (ScenarioRunner runner, IServiceClient client) = CreateConcurrentOrdersScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.HotProductContention, initialStock: 25, quantity: 1, concurrentRequests: 50);
 
-        ScenarioExecutionResult result = await runner.RunAsync(client, request, CancellationToken.None);
+        ScenarioExecutionResult result = await InitializeAndRunAsync(runner, client, request);
 
         result.TotalRequestSubmissions.ShouldBe(50);
         result.CompletedOrders.ShouldBe(25);
@@ -126,7 +126,7 @@ public sealed class ScenarioResultRegressionTests {
         (ScenarioRunner runner, IServiceClient client) = CreateDuplicateRequestScenarioRunner();
         RunScenarioRequest request = CreateRequest(ScenarioKind.DuplicateRequest, initialStock: 10, quantity: 2, concurrentRequests: 20);
 
-        ScenarioExecutionResult result = await runner.RunAsync(client, request, CancellationToken.None);
+        ScenarioExecutionResult result = await InitializeAndRunAsync(runner, client, request);
 
         result.TotalRequestSubmissions.ShouldBe(20);
         result.CompletedOrders.ShouldBe(1);
@@ -152,14 +152,14 @@ public sealed class ScenarioResultRegressionTests {
             OrderId = Guid.NewGuid(),
         };
 
-        ScenarioExecutionResult firstResult = await runner.RunAsync(
+        ScenarioExecutionResult firstResult = await InitializeAndRunAsync(
+            runner,
             client,
-            firstRequest,
-            CancellationToken.None);
-        ScenarioExecutionResult secondResult = await runner.RunAsync(
+            firstRequest);
+        ScenarioExecutionResult secondResult = await InitializeAndRunAsync(
+            runner,
             client,
-            secondRequest,
-            CancellationToken.None);
+            secondRequest);
 
         firstResult.Status.ShouldBe(OrderStatus.Completed);
         firstResult.RemainingInventory.ShouldBe(8);
@@ -182,14 +182,14 @@ public sealed class ScenarioResultRegressionTests {
             OrderId = Guid.NewGuid(),
         };
 
-        ScenarioExecutionResult firstResult = await runner.RunAsync(
+        ScenarioExecutionResult firstResult = await InitializeAndRunAsync(
+            runner,
             client,
-            firstRequest,
-            CancellationToken.None);
-        ScenarioExecutionResult secondResult = await runner.RunAsync(
+            firstRequest);
+        ScenarioExecutionResult secondResult = await InitializeAndRunAsync(
+            runner,
             client,
-            secondRequest,
-            CancellationToken.None);
+            secondRequest);
 
         firstResult.Status.ShouldBe(OrderStatus.Rejected);
         firstResult.Reason.ShouldBe("PaymentFailed");
@@ -216,14 +216,14 @@ public sealed class ScenarioResultRegressionTests {
             SimulatePaymentFailure = true,
         };
 
-        ScenarioExecutionResult successfulResult = await runner.RunAsync(
+        ScenarioExecutionResult successfulResult = await InitializeAndRunAsync(
+            runner,
             client,
-            successfulRequest,
-            CancellationToken.None);
-        ScenarioExecutionResult repeatedResult = await runner.RunAsync(
+            successfulRequest);
+        ScenarioExecutionResult repeatedResult = await InitializeAndRunAsync(
+            runner,
             client,
-            failureRequest,
-            CancellationToken.None);
+            failureRequest);
 
         successfulResult.Status.ShouldBe(OrderStatus.Completed);
         successfulResult.RemainingInventory.ShouldBe(8);
@@ -249,14 +249,14 @@ public sealed class ScenarioResultRegressionTests {
             SimulatePaymentFailure = false,
         };
 
-        ScenarioExecutionResult failureResult = await runner.RunAsync(
+        ScenarioExecutionResult failureResult = await InitializeAndRunAsync(
+            runner,
             client,
-            failureRequest,
-            CancellationToken.None);
-        ScenarioExecutionResult repeatedResult = await runner.RunAsync(
+            failureRequest);
+        ScenarioExecutionResult repeatedResult = await InitializeAndRunAsync(
+            runner,
             client,
-            successfulRequest,
-            CancellationToken.None);
+            successfulRequest);
 
         failureResult.Status.ShouldBe(OrderStatus.Rejected);
         failureResult.Reason.ShouldBe("PaymentFailed");
@@ -282,14 +282,14 @@ public sealed class ScenarioResultRegressionTests {
             OrderId = Guid.NewGuid(),
         };
 
-        ScenarioExecutionResult firstResult = await runner.RunAsync(
+        ScenarioExecutionResult firstResult = await InitializeAndRunAsync(
+            runner,
             client,
-            firstRequest,
-            CancellationToken.None);
-        ScenarioExecutionResult secondResult = await runner.RunAsync(
+            firstRequest);
+        ScenarioExecutionResult secondResult = await InitializeAndRunAsync(
+            runner,
             client,
-            secondRequest,
-            CancellationToken.None);
+            secondRequest);
 
         firstResult.Status.ShouldBe(OrderStatus.Completed);
         firstResult.RemainingInventory.ShouldBe(8);
@@ -312,14 +312,14 @@ public sealed class ScenarioResultRegressionTests {
             OrderId = Guid.NewGuid(),
         };
 
-        ScenarioExecutionResult firstResult = await runner.RunAsync(
+        ScenarioExecutionResult firstResult = await InitializeAndRunAsync(
+            runner,
             client,
-            firstRequest,
-            CancellationToken.None);
-        ScenarioExecutionResult secondResult = await runner.RunAsync(
+            firstRequest);
+        ScenarioExecutionResult secondResult = await InitializeAndRunAsync(
+            runner,
             client,
-            secondRequest,
-            CancellationToken.None);
+            secondRequest);
 
         firstResult.CompletedOrders.ShouldBe(1);
         firstResult.IdempotentResponses.ShouldBe(19);
@@ -327,6 +327,14 @@ public sealed class ScenarioResultRegressionTests {
         secondResult.CompletedOrders.ShouldBe(1);
         secondResult.IdempotentResponses.ShouldBe(19);
         secondResult.RemainingInventory.ShouldBe(8);
+    }
+
+    private static async Task<ScenarioExecutionResult> InitializeAndRunAsync(
+        ScenarioRunner runner,
+        IServiceClient client,
+        RunScenarioRequest request) {
+        await runner.InitializeAsync(client, request, CancellationToken.None);
+        return await runner.RunAsync(client, request, CancellationToken.None);
     }
 
     private static (ScenarioRunner Runner, IServiceClient Client) CreateSingleOrderScenarioRunner() {

@@ -75,6 +75,21 @@ internal static class ScenarioEndpoints {
 
         var runner = scenarioRunnerProvider.GetRunner(request.Scenario);
 
+        try {
+            await InitializeArchitecturesAsync(
+                runner,
+                microservicesClient,
+                virtualActorsClient,
+                request,
+                cancellationToken).ConfigureAwait(false);
+        } catch (OperationCanceledException) {
+            throw;
+        } catch (Exception exception) {
+            logger.ScenarioExecutionFailed(exception, request.Scenario);
+            return Results.Problem(
+                statusCode: StatusCodes.Status500InternalServerError);
+        }
+
         bool createScenarioRoot = observabilityOptions.Value.TraceMode == TraceCollectionMode.ScenarioOnly;
         Activity? parentActivity = Activity.Current;
 
@@ -146,6 +161,84 @@ internal static class ScenarioEndpoints {
             if (createScenarioRoot) {
                 Activity.Current = parentActivity;
             }
+        }
+    }
+
+    private static async Task InitializeArchitecturesAsync(
+        IScenarioRunner scenarioRunner,
+        IServiceClient microservicesClient,
+        IServiceClient virtualActorsClient,
+        RunScenarioRequest request,
+        CancellationToken cancellationToken) {
+        Activity? parentActivity = Activity.Current;
+        Activity.Current = null;
+
+        ActivityTagsCollection tags = new() {
+            [ScenarioInstrumentation.TagNames.ScenarioInitialization] = true,
+            [ScenarioInstrumentation.TagNames.ScenarioKind] = request.Scenario.ToString(),
+            [ScenarioInstrumentation.TagNames.ProductId] = request.ProductId,
+            [ScenarioInstrumentation.TagNames.RunId] = request.RunId.ToString("D"),
+        };
+
+        Activity? activity = ScenarioInstrumentation.ActivitySource
+            .StartActivity(
+                "Scenario initialization",
+                ActivityKind.Internal,
+                default(ActivityContext),
+                tags);
+
+        try {
+            await Task.WhenAll(
+                InitializeArchitectureAsync(
+                    scenarioRunner,
+                    microservicesClient,
+                    request,
+                    cancellationToken),
+                InitializeArchitectureAsync(
+                    scenarioRunner,
+                    virtualActorsClient,
+                    request,
+                    cancellationToken)).ConfigureAwait(false);
+
+            activity?.SetStatus(ActivityStatusCode.Ok);
+        } catch (OperationCanceledException) {
+            activity?.SetStatus(
+                ActivityStatusCode.Error,
+                "Scenario initialization was canceled.");
+            throw;
+        } catch (Exception exception) {
+            activity?.SetStatus(
+                ActivityStatusCode.Error,
+                exception.Message);
+            throw;
+        } finally {
+            activity?.Dispose();
+            Activity.Current = parentActivity;
+        }
+    }
+
+    private static async Task InitializeArchitectureAsync(
+        IScenarioRunner scenarioRunner,
+        IServiceClient serviceClient,
+        RunScenarioRequest request,
+        CancellationToken cancellationToken) {
+        using Activity? activity = ScenarioInstrumentation.ActivitySource.StartActivity(
+            $"Initialize architecture: {serviceClient.Name}",
+            ActivityKind.Internal);
+
+        try {
+            await scenarioRunner
+                .InitializeAsync(serviceClient, request, cancellationToken)
+                .ConfigureAwait(false);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+        } catch (OperationCanceledException) {
+            activity?.SetStatus(
+                ActivityStatusCode.Error,
+                $"{serviceClient.Name} initialization was canceled.");
+            throw;
+        } catch (Exception exception) {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            throw;
         }
     }
 

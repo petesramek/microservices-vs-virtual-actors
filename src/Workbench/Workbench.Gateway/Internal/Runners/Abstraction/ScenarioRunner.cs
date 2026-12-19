@@ -29,6 +29,31 @@ internal abstract class ScenarioRunner : IScenarioRunner {
     public abstract IReadOnlySet<ScenarioKind> SupportedScenarios { get; }
 
     /// <summary>
+    /// Initializes architecture state for a supported scenario before its traced execution.
+    /// </summary>
+    /// <param name="serviceClient">The architecture service client.</param>
+    /// <param name="request">The scenario request to initialize.</param>
+    /// <param name="cancellationToken">The token that cancels initialization.</param>
+    public async Task InitializeAsync(
+        IServiceClient serviceClient,
+        RunScenarioRequest request,
+        CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(serviceClient);
+        ArgumentNullException.ThrowIfNull(request);
+
+        EnsureScenarioIsSupported(request.Scenario);
+
+        RunScenarioRequest effectiveRequest = PrepareRequest(request);
+        await serviceClient
+            .InitializeInventoryAsync(
+                effectiveRequest.RunId,
+                effectiveRequest.ProductId,
+                effectiveRequest.InitialStock,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Executes a supported scenario through an architecture service client.
     /// </summary>
     /// <param name="serviceClient">
@@ -48,17 +73,7 @@ internal abstract class ScenarioRunner : IScenarioRunner {
 
         EnsureScenarioIsSupported(request.Scenario);
 
-        RunScenarioRequest effectiveRequest =
-            PrepareRequest(request);
-
-        await serviceClient
-            .InitializeInventoryAsync(
-                effectiveRequest.RunId,
-                effectiveRequest.ProductId,
-                effectiveRequest.InitialStock,
-                cancellationToken)
-            .ConfigureAwait(false);
-
+        RunScenarioRequest effectiveRequest = PrepareRequest(request);
         Stopwatch stopwatch = Stopwatch.StartNew();
 
         OrderResponse[] responses = await SubmitOrdersAsync(

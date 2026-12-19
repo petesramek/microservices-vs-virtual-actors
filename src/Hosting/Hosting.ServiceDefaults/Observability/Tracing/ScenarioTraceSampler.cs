@@ -6,9 +6,9 @@ using OpenTelemetry.Trace;
 /// Selects scenario root spans for recording and export.
 /// </summary>
 /// <remarks>
-/// A root span is selected only when its initial attributes contain
-/// <see cref="ScenarioInstrumentation.TagNames.ScenarioRun"/> with the Boolean value
-/// <see langword="true"/>. Other roots are dropped.
+/// A root span is selected when its initial attributes mark it as a
+/// scenario run trace. Other roots are
+/// dropped.
 ///
 /// <para>
 /// This sampler is intended to be used as the root sampler of a
@@ -18,7 +18,7 @@ using OpenTelemetry.Trace;
 /// </para>
 ///
 /// <para>
-/// The scenario attribute must be present when the span is created because
+/// The root marker must be present when the span is created because
 /// head-based sampling runs before attributes added later in the span lifetime
 /// are available to the sampler.
 /// </para>
@@ -33,7 +33,7 @@ public sealed class ScenarioTraceSampler : Sampler {
     /// </param>
     /// <returns>
     /// <see cref="SamplingDecision.RecordAndSample"/> when the initial span
-    /// attributes contain the enabled scenario-run marker; otherwise
+    /// attributes identify a scenario-run root; otherwise
     /// <see cref="SamplingDecision.Drop"/>.
     /// </returns>
     /// <remarks>
@@ -42,15 +42,13 @@ public sealed class ScenarioTraceSampler : Sampler {
     /// </remarks>
     public override SamplingResult ShouldSample(
         in SamplingParameters samplingParameters) {
-        bool isScenarioRoot = samplingParameters.Tags?.Any(
+        bool isScenarioTraceRoot = samplingParameters.Tags?.Any(
             static tag =>
-                tag.Key.Equals(
-                    ScenarioInstrumentation.TagNames.ScenarioRun,
-                    StringComparison.Ordinal)
+                (tag.Key.Equals(ScenarioInstrumentation.TagNames.ScenarioRun, StringComparison.Ordinal))
                 && tag.Value is true) == true;
 
         return new SamplingResult(
-            isScenarioRoot
+            isScenarioTraceRoot
                 ? SamplingDecision.RecordAndSample
                 : SamplingDecision.Drop);
     }
