@@ -1,16 +1,60 @@
 namespace Hosting.AppHost.Internal.Extensions;
 
+using Aspire.Hosting.Dotnet;
+using Hosting.AppHost.Internal.Constants;
+using Hosting.AppHost.Internal.Models;
+using Hosting.ServiceDefaults.Extensions;
 using Microsoft.Extensions.Configuration;
 
 /// <summary>
-/// Provides extensions that copy AppHost configuration sections into
-/// .NET Aspire resource environments.
+/// Provides extensions for registering Workbench .NET project resources and
+/// copying AppHost configuration sections into resource environments.
 /// </summary>
 /// <remarks>
 /// Configuration is flattened into environment-variable names that use
 /// double underscores to represent the .NET configuration hierarchy.
 /// </remarks>
 internal static class ResourceExtensions {
+    /// <summary>
+    /// Registers a .NET project resource with standard HTTP endpoint metadata,
+    /// readiness health checks, and shared AppHost configuration.
+    /// </summary>
+    /// <param name="builder">
+    /// The distributed application builder that receives the project resource.
+    /// </param>
+    /// <param name="project">
+    /// The project metadata describing the resource name, path, and endpoint
+    /// display settings.
+    /// </param>
+    /// <returns>The configured project resource builder.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="builder"/> or <paramref name="project"/> is
+    /// <see langword="null"/>.
+    /// </exception>
+    public static IResourceBuilder<DotnetProjectResource> AddWorkbenchProject(
+        this IDistributedApplicationBuilder builder,
+        ProjectDefinition project) {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(project);
+
+        return builder
+            .AddDotnetProject(project.Name, project.Path)
+            .WithUrlForEndpoint(
+                EndpointDefaults.HttpEndpointName,
+                url => {
+                    url.DisplayText = project.DisplayText;
+                    if (!string.IsNullOrWhiteSpace(project.DashboardPath)) {
+                        url.Url = project.DashboardPath;
+                    }
+                })
+            .WithHttpHealthCheck(
+                path: EndpointDefaults.ReadinessPath,
+                endpointName: EndpointDefaults.HttpEndpointName)
+            .WithConfiguration(
+                builder.Configuration,
+                AppHostConfigurationKeys.SharedSections);
+    }
+
     /// <summary>
     /// Adds the specified configuration sections to a resource as environment
     /// variables.
