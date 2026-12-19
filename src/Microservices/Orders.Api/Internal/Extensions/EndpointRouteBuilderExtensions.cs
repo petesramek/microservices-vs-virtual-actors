@@ -30,10 +30,7 @@ internal static class EndpointRouteBuilderExtensions {
         this IEndpointRouteBuilder endpoints) {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        endpoints.MapGet("/", () => Results.Ok(new {
-            Name = "Orders API",
-            Phase = "Microservices",
-        }));
+        endpoints.MapGet("/", GetServiceInformation);
 
         endpoints.MapPost("/api/scenarios/initialize", InitializeScenarioAsync)
             .WithName("Orders.InitializeScenario")
@@ -64,6 +61,18 @@ internal static class EndpointRouteBuilderExtensions {
                 static (logger, ex, orderId) => logger.OrderRetrievalFailed(ex, orderId));
 
         return endpoints;
+    }
+
+
+    /// <summary>
+    /// Returns identifying information for the ordering API.
+    /// </summary>
+    /// <returns>An HTTP 200 response containing the service name and phase.</returns>
+    private static IResult GetServiceInformation() {
+        return Results.Ok(new {
+            Name = "Orders API",
+            Phase = "Microservices",
+        });
     }
 
     /// <summary>
@@ -148,56 +157,72 @@ internal static class EndpointRouteBuilderExtensions {
             request.Quantity);
 
         OrderRecord? existing = await FindExistingOrderAsync(
-            db,
-            request,
-            cancellationToken).ConfigureAwait(false);
+                db,
+                request,
+                cancellationToken)
+            .ConfigureAwait(false);
+
         if (existing is not null) {
             return LogExistingOrder(existing, logger);
         }
 
         Guid reservationId = Guid.NewGuid();
         OrderRecord order = CreateOrder(request, reservationId);
-        await PersistNewOrderAsync(db, order, cancellationToken).ConfigureAwait(false);
+        await PersistNewOrderAsync(db, order, cancellationToken)
+            .ConfigureAwait(false);
 
         ReserveInventoryResponse reservation = await ReserveInventoryAsync(
-            inventoryClient,
-            request,
-            reservationId,
-            cancellationToken).ConfigureAwait(false);
+                inventoryClient,
+                request,
+                reservationId,
+                cancellationToken)
+            .ConfigureAwait(false);
+
         if (!reservation.Reserved) {
             return await RejectOrderAsync(
-                order,
-                reservation.Reason,
-                db,
-                logger,
-                cancellationToken).ConfigureAwait(false);
+                    order,
+                    reservation.Reason,
+                    db,
+                    logger,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
 
         order.Status = nameof(OrderStatus.InventoryReserved);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        await db.SaveChangesAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         AuthorizePaymentResponse payment = await AuthorizePaymentAsync(
-            paymentsClient,
-            request,
-            cancellationToken).ConfigureAwait(false);
+                paymentsClient,
+                request,
+                cancellationToken)
+            .ConfigureAwait(false);
+
         if (!payment.Authorized) {
             await inventoryClient.ReleaseAsync(
-                request.ProductId,
-                new ReleaseInventoryRequest(reservationId, request.RunId),
-                cancellationToken).ConfigureAwait(false);
+                    request.ProductId,
+                    new ReleaseInventoryRequest(reservationId, request.RunId),
+                    cancellationToken)
+                .ConfigureAwait(false);
 
             return await RejectOrderAsync(
-                order,
-                payment.Reason,
-                db,
-                logger,
-                cancellationToken).ConfigureAwait(false);
+                    order,
+                    payment.Reason,
+                    db,
+                    logger,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
 
         order.Status = nameof(OrderStatus.Completed);
         order.Reason = null;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        await db.SaveChangesAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         logger.OrderCompletedWithStatus(order.OrderId, order.Status);
+
         return Results.Ok(ToResponse(order));
 
         // Finds an order using the run/customer/idempotency key tuple.
@@ -228,7 +253,8 @@ internal static class EndpointRouteBuilderExtensions {
             OrderRecord orderRecord,
             CancellationToken token) {
             database.Orders.Add(orderRecord);
-            await database.SaveChangesAsync(token).ConfigureAwait(false);
+            await database.SaveChangesAsync(token)
+                .ConfigureAwait(false);
         }
 
         // Sends a reservation request scoped to the current scenario run.
@@ -270,12 +296,17 @@ internal static class EndpointRouteBuilderExtensions {
             OrdersDbContext database,
             ILogger endpointLogger,
             CancellationToken token) {
+
             orderRecord.Status = nameof(OrderStatus.Rejected);
             orderRecord.Reason = rejectionReason;
-            await database.SaveChangesAsync(token).ConfigureAwait(false);
+
+            await database.SaveChangesAsync(token)
+                .ConfigureAwait(false);
+
             endpointLogger.OrderCompletedWithStatus(
                 orderRecord.OrderId,
                 orderRecord.Status);
+
             return Results.Ok(ToResponse(orderRecord));
         }
     }

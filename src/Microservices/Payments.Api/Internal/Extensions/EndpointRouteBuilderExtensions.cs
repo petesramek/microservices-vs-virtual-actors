@@ -85,6 +85,7 @@ internal static class EndpointRouteBuilderExtensions {
         PaymentsDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
+
         ILogger logger = loggerFactory.CreateLogger(AuthorizationLoggerCategory);
 
         logger.AuthorizingPayment(
@@ -130,6 +131,7 @@ internal static class EndpointRouteBuilderExtensions {
             Guid orderId,
             bool isAuthorized,
             string? authorizationReason) {
+
             endpointLogger.PaymentAuthorizationCompleted(
                 paymentId,
                 orderId,
@@ -145,6 +147,7 @@ internal static class EndpointRouteBuilderExtensions {
             PaymentsDbContext database,
             AuthorizePaymentRequest authorizationRequest,
             CancellationToken token) {
+
             return database.PaymentAttempts
                 .AsNoTracking()
                 .SingleOrDefaultAsync(
@@ -159,6 +162,7 @@ internal static class EndpointRouteBuilderExtensions {
             AuthorizePaymentRequest authorizationRequest,
             bool isAuthorized,
             string? authorizationReason) {
+
             return new PaymentAttempt {
                 RunId = authorizationRequest.RunId,
                 PaymentId = authorizationRequest.PaymentId,
@@ -175,8 +179,10 @@ internal static class EndpointRouteBuilderExtensions {
             PaymentsDbContext database,
             PaymentAttempt paymentAttempt,
             CancellationToken token) {
+
             database.PaymentAttempts
                 .Add(paymentAttempt);
+
             await database
                 .SaveChangesAsync(token)
                 .ConfigureAwait(false);

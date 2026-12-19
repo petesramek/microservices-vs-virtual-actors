@@ -45,12 +45,6 @@ internal static class EndpointRouteBuilderExtensions {
                 "Ordering.InitializeInventory",
                 static (logger, ex, req) => logger.InventoryResetFailed(ex, req.ProductId, req.Quantity));
 
-        api.MapPost("/scenarios/reset", ResetInventoryAsync)
-            .WithName("Ordering.ResetInventory")
-            .LogFailure<ResetInventoryRequest>(
-                "Ordering.ResetInventory",
-                static (logger, ex, req) => logger.InventoryResetFailed(ex, req.ProductId, req.Quantity));
-
         api.MapGet("/inventory/{productId}", GetInventoryAsync)
             .WithName("Ordering.GetInventory")
             .LogFailure<string>(
@@ -115,33 +109,6 @@ internal static class EndpointRouteBuilderExtensions {
             .ConfigureAwait(false);
 
         logger.InventoryReset(snapshot.ProductId, snapshot.AvailableQuantity);
-        return Results.Ok(new InventoryResponse(
-            snapshot.ProductId,
-            snapshot.AvailableQuantity));
-    }
-
-    /// <summary>
-    /// Resets inventory for a product through its inventory grain.
-    /// </summary>
-    /// <param name="request">The inventory-reset request.</param>
-    /// <param name="client">The Orleans cluster client.</param>
-    /// <param name="loggerFactory">The logger factory.</param>
-    /// <returns>An HTTP result describing the reset outcome.</returns>
-    private static async Task<IResult> ResetInventoryAsync(
-        ResetInventoryRequest request,
-        IClusterClient client,
-        ILoggerFactory loggerFactory) {
-        ILogger logger = loggerFactory.CreateLogger("Ordering.ResetInventory");
-        IInventoryItemGrain inventory = client.GetGrain<IInventoryItemGrain>(request.ProductId);
-
-        logger.ResettingInventory(request.ProductId, request.Quantity);
-
-        InventorySnapshot snapshot = await inventory
-            .ResetAsync(request.Quantity)
-            .ConfigureAwait(false);
-
-        logger.InventoryReset(snapshot.ProductId, snapshot.AvailableQuantity);
-
         return Results.Ok(new InventoryResponse(
             snapshot.ProductId,
             snapshot.AvailableQuantity));
