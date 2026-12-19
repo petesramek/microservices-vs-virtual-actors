@@ -4,6 +4,8 @@ using Aspire.Hosting.Dotnet;
 using Hosting.AppHost.Internal.Extensions;
 using Hosting.AppHost.Internal.Observability.Topology;
 using Hosting.ServiceDefaults.Extensions;
+using Hosting.ServiceDefaults.Observability.Configuration;
+using Microsoft.Extensions.Http.Logging;
 using System.Diagnostics.CodeAnalysis;
 
 /// <summary>
@@ -65,7 +67,9 @@ internal static class Program {
             .WithHttpHealthCheck(
                 path: Endpoints.HealthPath,
                 endpointName: Endpoints.HttpProtocol)
-            .WithObservabilityConfiguration(builder.Configuration);
+            .WithConfiguration(
+                builder.Configuration,
+                ConfigurationSections.Shared);
 
         IResourceBuilder<DotnetProjectResource> paymentsApi = builder
             .AddDotnetProject(
@@ -77,7 +81,9 @@ internal static class Program {
             .WithHttpHealthCheck(
                 path: Endpoints.HealthPath,
                 endpointName: Endpoints.HttpProtocol)
-            .WithObservabilityConfiguration(builder.Configuration);
+            .WithConfiguration(
+                builder.Configuration,
+                ConfigurationSections.Shared);
 
         IResourceBuilder<DotnetProjectResource> ordersApi = builder
             .AddDotnetProject(
@@ -96,7 +102,9 @@ internal static class Program {
             .WithEnvironment(
                 ConfigurationKeys.PaymentsBaseUrl,
                 paymentsApi.GetEndpoint(Endpoints.HttpProtocol))
-            .WithObservabilityConfiguration(builder.Configuration)
+            .WithConfiguration(
+                builder.Configuration,
+                ConfigurationSections.Shared)
             .WaitFor(inventoryApi)
             .WaitFor(paymentsApi);
 
@@ -129,7 +137,9 @@ internal static class Program {
             .WithHttpHealthCheck(
                 path: Endpoints.HealthPath,
                 endpointName: Endpoints.HttpProtocol)
-            .WithObservabilityConfiguration(builder.Configuration);
+            .WithConfiguration(
+                builder.Configuration,
+                ConfigurationSections.Shared);
 
         IResourceBuilder<DotnetProjectResource> orderingApi = builder
             .AddDotnetProject(
@@ -142,7 +152,9 @@ internal static class Program {
                 path: Endpoints.HealthPath,
                 endpointName: Endpoints.HttpProtocol)
             .WaitFor(orderingSilo)
-            .WithObservabilityConfiguration(builder.Configuration);
+            .WithConfiguration(
+                builder.Configuration,
+                ConfigurationSections.Shared);
 
         return new VirtualActorServices(
             orderingApi,
@@ -185,7 +197,9 @@ internal static class Program {
             .WithEnvironment(
                 ConfigurationKeys.VirtualActorsBaseUrl,
                 orderingApi.GetEndpoint(Endpoints.HttpProtocol))
-            .WithObservabilityConfiguration(builder.Configuration);
+            .WithConfiguration(
+                builder.Configuration,
+                ConfigurationSections.Shared);
 
         IResourceBuilder<DotnetProjectResource> workbenchUi = builder
             .AddDotnetProject(
@@ -202,7 +216,9 @@ internal static class Program {
                 ConfigurationKeys.GatewayBaseUrl,
                 workbenchGateway.GetEndpoint(Endpoints.HttpProtocol))
             .WaitFor(workbenchGateway)
-            .WithObservabilityConfiguration(builder.Configuration);
+            .WithConfiguration(
+                builder.Configuration,
+                ConfigurationSections.Shared);
 
         return new WorkbenchServices(
             workbenchUi,
@@ -491,6 +507,24 @@ internal static class Program {
 
         /// <summary>Identifies the Orleans dashboard path.</summary>
         public const string OrleansDashboardPath = "/dashboard";
+    }
+
+    /// <summary>
+    /// Contains AppHost configuration section names propagated to child
+    /// project resources.
+    /// </summary>
+    private static class ConfigurationSections {
+        /// <summary>Identifies the standard .NET logging configuration section.</summary>
+        public const string Logging = "Logging";
+
+        /// <summary>
+        /// Identifies the shared configuration sections propagated to all
+        /// project resources.
+        /// </summary>
+        public static string[] Shared { get; } = [
+            Logging,
+            ObservabilityOptions.SectionName,
+        ];
     }
 
     /// <summary>

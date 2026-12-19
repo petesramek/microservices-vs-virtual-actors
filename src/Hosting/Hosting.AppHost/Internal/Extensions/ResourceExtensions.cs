@@ -1,19 +1,18 @@
 namespace Hosting.AppHost.Internal.Extensions;
 
-using Hosting.ServiceDefaults.Observability.Configuration;
 using Microsoft.Extensions.Configuration;
 
 /// <summary>
-/// Provides extensions that copy AppHost observability configuration into
+/// Provides extensions that copy AppHost configuration sections into
 /// .NET Aspire resource environments.
 /// </summary>
 /// <remarks>
 /// Configuration is flattened into environment-variable names that use
 /// double underscores to represent the .NET configuration hierarchy.
 /// </remarks>
-internal static class ObservabilityResourceExtensions {
+internal static class ResourceExtensions {
     /// <summary>
-    /// Adds the configured observability settings to a resource as environment
+    /// Adds the specified configuration sections to a resource as environment
     /// variables.
     /// </summary>
     /// <typeparam name="TResource">
@@ -23,44 +22,54 @@ internal static class ObservabilityResourceExtensions {
     /// The resource builder to configure.
     /// </param>
     /// <param name="configuration">
-    /// The AppHost configuration containing the required observability section.
+    /// The AppHost configuration containing the sections to copy.
+    /// </param>
+    /// <param name="sectionNames">
+    /// The top-level configuration section names to copy into the resource
+    /// environment.
     /// </param>
     /// <returns>
     /// The supplied resource builder.
     /// </returns>
     /// <remarks>
-    /// The section named by <see cref="ObservabilityOptions.SectionName"/> is
-    /// required. Nested keys are separated by <c>__</c>, and only non-null leaf
-    /// values are added. Empty sections and null-valued leaves produce no
-    /// environment variable.
+    /// Only sections listed in <paramref name="sectionNames"/> are copied,
+    /// avoiding accidental propagation of host-specific environment variables
+    /// such as <c>ASPNETCORE_URLS</c>. Nested keys are separated by <c>__</c>,
+    /// and only non-null leaf values are added. Missing sections, empty
+    /// sections, and null-valued leaves produce no environment variable.
     ///
     /// <para>
     /// Values are copied when this method executes; subsequent configuration
-    /// changes are not propagated automatically. The observability section
-    /// should contain only values that are appropriate to expose to the
-    /// resource process as environment variables.
+    /// changes are not propagated automatically.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="resourceBuilder"/> or <paramref name="configuration"/>
-    /// is <see langword="null"/>.
+    /// <paramref name="resourceBuilder"/>, <paramref name="configuration"/>,
+    /// or <paramref name="sectionNames"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// The observability configuration section is missing.
-    /// </exception>
-    public static IResourceBuilder<TResource> WithObservabilityConfiguration<TResource>(
+    public static IResourceBuilder<TResource> WithConfiguration<TResource>(
         this IResourceBuilder<TResource> resourceBuilder,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        params string[] sectionNames)
         where TResource : IResourceWithEnvironment {
         ArgumentNullException.ThrowIfNull(resourceBuilder);
         ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(sectionNames);
 
-        var section = configuration.GetRequiredSection(ObservabilityOptions.SectionName);
+        foreach (var sectionName in sectionNames) {
+            if (string.IsNullOrWhiteSpace(sectionName)) {
+                continue;
+            }
 
-        AddSection(
-            resourceBuilder,
-            section,
-            environmentVariablePrefix: ObservabilityOptions.SectionName);
+            var section = configuration.GetSection(sectionName);
+
+            if (section.Exists()) {
+                AddSection(
+                    resourceBuilder,
+                    section,
+                    environmentVariablePrefix: section.Key);
+            }
+        }
 
         return resourceBuilder;
     }
