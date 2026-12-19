@@ -53,7 +53,11 @@ internal sealed class PaymentAttemptEntityConfiguration
             .HasMaxLength(ShortTextMaximumLength);
 
         builder
-            .HasIndex(static payment => payment.IdempotencyKey)
+            .HasIndex(static payment => new {
+                payment.RunId,
+                payment.CustomerId,
+                payment.IdempotencyKey,
+            })
             .IsUnique();
     }
 }

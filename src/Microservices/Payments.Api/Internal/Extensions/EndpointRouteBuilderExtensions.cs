@@ -108,6 +108,8 @@ internal static class EndpointRouteBuilderExtensions {
         CancellationToken cancellationToken) {
         PaymentAttempt? existing = await GetExistingAttemptAsync(
             db,
+            request.RunId,
+            request.CustomerId,
             request.IdempotencyKey,
             cancellationToken).ConfigureAwait(false);
 
@@ -140,12 +142,16 @@ internal static class EndpointRouteBuilderExtensions {
 
     private static Task<PaymentAttempt?> GetExistingAttemptAsync(
         PaymentsDbContext db,
+        Guid runId,
+        string customerId,
         string idempotencyKey,
         CancellationToken cancellationToken) {
         return db.PaymentAttempts
             .AsNoTracking()
             .SingleOrDefaultAsync(
-                paymentAttempt => paymentAttempt.IdempotencyKey == idempotencyKey,
+                paymentAttempt => paymentAttempt.RunId == runId
+                    && paymentAttempt.CustomerId == customerId
+                    && paymentAttempt.IdempotencyKey == idempotencyKey,
                 cancellationToken);
     }
 
@@ -154,6 +160,7 @@ internal static class EndpointRouteBuilderExtensions {
         bool authorized,
         string? reason) {
         return new PaymentAttempt {
+            RunId = request.RunId,
             PaymentId = request.PaymentId,
             OrderId = request.OrderId,
             CustomerId = request.CustomerId,

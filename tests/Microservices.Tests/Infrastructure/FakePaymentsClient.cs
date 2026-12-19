@@ -8,11 +8,12 @@ using Workbench.Contracts.Payments;
 /// </summary>
 public sealed class FakePaymentsClient : IPaymentsClient {
     private readonly Lock _syncRoot = new();
-    private readonly Dictionary<string, AuthorizePaymentResponse> _responses = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<(Guid RunId, string CustomerId, string IdempotencyKey), AuthorizePaymentResponse> _responses = [];
 
     public Task<AuthorizePaymentResponse> AuthorizeAsync(AuthorizePaymentRequest request, CancellationToken cancellationToken) {
         lock (_syncRoot) {
-            if (_responses.TryGetValue(request.IdempotencyKey, out AuthorizePaymentResponse? existing)) {
+            var key = (request.RunId, request.CustomerId, request.IdempotencyKey);
+            if (_responses.TryGetValue(key, out AuthorizePaymentResponse? existing)) {
                 return Task.FromResult(existing);
             }
 
@@ -20,7 +21,7 @@ public sealed class FakePaymentsClient : IPaymentsClient {
                 ? new AuthorizePaymentResponse(Authorized: false, $"PaymentFailed")
                 : new AuthorizePaymentResponse(Authorized: true, Reason: null);
 
-            _responses[request.IdempotencyKey] = response;
+            _responses[key] = response;
             return Task.FromResult(response);
         }
     }

@@ -16,12 +16,12 @@ using Workbench.Contracts.Inventory;
 public sealed class HttpInventoryClient(HttpClient httpClient)
     : IInventoryClient {
     /// <inheritdoc />
-    public async Task<InventoryResponse> ResetAsync(
-        ResetInventoryRequest request,
+    public async Task<InventoryResponse> InitializeAsync(
+        InitializeInventoryRequest request,
         CancellationToken cancellationToken) {
         using HttpRequestMessage message = CreateScenarioRequest(
             HttpMethod.Post,
-            "/api/inventory/reset",
+            "/api/inventory/initialize",
             request);
 
         return await SendAsync<InventoryResponse>(
@@ -31,11 +31,12 @@ public sealed class HttpInventoryClient(HttpClient httpClient)
 
     /// <inheritdoc />
     public async Task<InventoryResponse> GetAsync(
+        Guid runId,
         string productId,
         CancellationToken cancellationToken) {
         using HttpRequestMessage message = CreateScenarioRequest(
             HttpMethod.Get,
-            $"/api/inventory/{Uri.EscapeDataString(productId)}");
+            $"/api/inventory/{Uri.EscapeDataString(productId)}?runId={runId:D}");
 
         return await SendAsync<InventoryResponse>(
             message,

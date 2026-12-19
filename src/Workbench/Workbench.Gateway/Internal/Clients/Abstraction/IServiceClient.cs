@@ -27,12 +27,15 @@ public interface IServiceClient {
     ServiceArchitecture Architecture { get; }
 
     /// <summary>
-    /// Resets the inventory for the specified product.
+    /// Initializes isolated inventory for a scenario run without overwriting
+    /// inventory that has already been initialized for that run.
     /// </summary>
+    /// <param name="runId">The identifier of the scenario run.</param>
     /// <param name="productId">The product identifier.</param>
-    /// <param name="quantity">The inventory quantity.</param>
+    /// <param name="quantity">The initial inventory quantity.</param>
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
-    Task ResetInventoryAsync(
+    Task InitializeInventoryAsync(
+        Guid runId,
         string productId,
         int quantity,
         CancellationToken cancellationToken);
@@ -48,12 +51,14 @@ public interface IServiceClient {
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets the inventory for the specified product.
+    /// Gets the inventory for a product within one scenario run.
     /// </summary>
+    /// <param name="runId">The identifier of the scenario run.</param>
     /// <param name="productId">The product identifier.</param>
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
-    /// <returns>The current inventory.</returns>
+    /// <returns>The current run-scoped inventory.</returns>
     Task<InventoryResponse> GetInventoryAsync(
+        Guid runId,
         string productId,
         CancellationToken cancellationToken);
 

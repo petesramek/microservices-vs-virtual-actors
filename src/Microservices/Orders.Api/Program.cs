@@ -1,6 +1,8 @@
 namespace Orders.Api;
 
 using Hosting.ServiceDefaults.Extensions;
+using Hosting.ServiceDefaults.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Orders.Api.Internal.Extensions;
 using Orders.Api.Internal.Infrastructure;
 
@@ -61,6 +63,30 @@ public class Program {
                 .GetRequiredService<OrdersDbContext>();
 
             await db.Database.EnsureCreatedAsync().ConfigureAwait(false);
+            await db.Database.OpenConnectionAsync().ConfigureAwait(false);
+
+            try {
+                var connection = db.Database.GetDbConnection();
+                if (!await SqliteSchemaUtilities.HasColumnAsync(
+                    connection,
+                    "Orders",
+                    "RunId").ConfigureAwait(false)) {
+                    await SqliteSchemaUtilities.ExecuteAsync(
+                        connection,
+                        "ALTER TABLE Orders ADD COLUMN RunId TEXT NOT NULL "
+                            + "DEFAULT '00000000-0000-0000-0000-000000000000';")
+                        .ConfigureAwait(false);
+                }
+
+                await SqliteSchemaUtilities.ExecuteAsync(
+                    connection,
+                    "DROP INDEX IF EXISTS IX_Orders_IdempotencyKey; "
+                        + "CREATE UNIQUE INDEX IF NOT EXISTS IX_Orders_RunId_CustomerId_IdempotencyKey "
+                        + "ON Orders (RunId, CustomerId, IdempotencyKey);")
+                    .ConfigureAwait(false);
+            } finally {
+                await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+            }
         }
     }
 }

@@ -34,6 +34,9 @@ internal sealed class InventoryReservationEntityConfiguration : IEntityTypeConfi
             .Property(static reservation => reservation.ProductId)
             .HasMaxLength(ProductIdentifierMaximumLength);
 
-        builder.HasIndex(static reservation => reservation.OrderId);
+        builder.HasIndex(static reservation => new {
+            reservation.RunId,
+            reservation.OrderId,
+        });
     }
 }

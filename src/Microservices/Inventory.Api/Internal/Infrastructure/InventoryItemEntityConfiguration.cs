@@ -26,7 +26,7 @@ internal sealed class InventoryItemEntityConfiguration : IEntityTypeConfiguratio
     public void Configure(EntityTypeBuilder<InventoryItem> builder) {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.HasKey(static item => item.ProductId);
+        builder.HasKey(static item => new { item.RunId, item.ProductId });
 
         builder
             .Property(static item => item.ProductId)

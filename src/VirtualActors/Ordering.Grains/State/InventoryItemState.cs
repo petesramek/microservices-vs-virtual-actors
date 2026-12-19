@@ -38,4 +38,16 @@ public sealed class InventoryItemState {
         "MA0016:Prefer using collection abstraction instead of implementation",
         Justification = "Persistent grain state requires a concrete mutable collection.")]
     public Dictionary<Guid, int> Reservations { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether this run-scoped inventory has been initialized.
+    /// </summary>
+    [Id(2)]
+    public bool IsInitialized { get; set; }
+
+    /// <summary>
+    /// Gets or sets the product identifier represented by this grain.
+    /// </summary>
+    [Id(3)]
+    public string? ProductId { get; set; }
 }

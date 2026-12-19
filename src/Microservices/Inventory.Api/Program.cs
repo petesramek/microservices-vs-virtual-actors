@@ -1,6 +1,7 @@
 namespace Inventory.Api;
 
 using Hosting.ServiceDefaults.Extensions;
+using Hosting.ServiceDefaults.Persistence;
 using Inventory.Api.Internal.Extensions;
 using Inventory.Api.Internal.Infrastructure;
 using Inventory.Api.Internal.Observability.Health;
@@ -84,6 +85,45 @@ internal sealed class Program {
                 .GetRequiredService<InventoryDbContext>();
 
             await db.Database.EnsureCreatedAsync().ConfigureAwait(false);
+            await db.Database.OpenConnectionAsync().ConfigureAwait(false);
+
+            try {
+                var connection = db.Database.GetDbConnection();
+                if (!await SqliteSchemaUtilities.HasColumnAsync(
+                    connection,
+                    "Items",
+                    "RunId").ConfigureAwait(false)) {
+                    await SqliteSchemaUtilities.ExecuteAsync(
+                        connection,
+                        "CREATE TABLE Items_RunScoped (RunId TEXT NOT NULL, "
+                            + "ProductId TEXT NOT NULL, AvailableQuantity INTEGER NOT NULL, "
+                            + "CONSTRAINT PK_Items PRIMARY KEY (RunId, ProductId)); "
+                            + "INSERT INTO Items_RunScoped (RunId, ProductId, AvailableQuantity) "
+                            + "SELECT '00000000-0000-0000-0000-000000000000', ProductId, AvailableQuantity FROM Items; "
+                            + "DROP TABLE Items; "
+                            + "ALTER TABLE Items_RunScoped RENAME TO Items;")
+                        .ConfigureAwait(false);
+                }
+
+                if (!await SqliteSchemaUtilities.HasColumnAsync(
+                    connection,
+                    "Reservations",
+                    "RunId").ConfigureAwait(false)) {
+                    await SqliteSchemaUtilities.ExecuteAsync(
+                        connection,
+                        "ALTER TABLE Reservations ADD COLUMN RunId TEXT NOT NULL "
+                            + "DEFAULT '00000000-0000-0000-0000-000000000000';")
+                        .ConfigureAwait(false);
+                }
+
+                await SqliteSchemaUtilities.ExecuteAsync(
+                    connection,
+                    "CREATE INDEX IF NOT EXISTS IX_Reservations_RunId_OrderId "
+                        + "ON Reservations (RunId, OrderId);")
+                    .ConfigureAwait(false);
+            } finally {
+                await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+            }
         }
     }
 }

@@ -33,6 +33,7 @@ internal static class EndpointRouteBuilderExtensions {
             Phase = "Microservices",
         }));
 
+        endpoints.MapPost("/api/inventory/initialize", InitializeInventoryAsync);
         endpoints.MapPost("/api/inventory/reset", ResetInventoryAsync);
         endpoints.MapGet("/api/inventory/{productId}", GetInventoryAsync);
         endpoints.MapPost("/api/inventory/{productId}/reserve", ReserveInventoryAsync);
@@ -71,6 +72,50 @@ internal static class EndpointRouteBuilderExtensions {
     }
 
     /// <summary>
+    /// Creates a run-scoped inventory item only when it does not already exist.
+    /// </summary>
+    private static async Task<IResult> InitializeInventoryAsync(
+        InitializeInventoryRequest request,
+        InventoryDbContext db,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken) {
+        Activity? activity = Activity.Current;
+        ILogger logger = loggerFactory.CreateLogger("Inventory.Initialize");
+        logger.ResettingInventory(request.ProductId, request.Quantity);
+
+        return await EndpointExecution.ExecuteAsync(
+            activity,
+            "Inventory.InitializeInventory.Canceled",
+            "Inventory.InitializeInventory.Failed",
+            async () => {
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"""
+                    INSERT INTO Items (RunId, ProductId, AvailableQuantity)
+                    VALUES ({request.RunId}, {request.ProductId}, {request.Quantity})
+                    ON CONFLICT (RunId, ProductId) DO NOTHING
+                    """,
+                    cancellationToken).ConfigureAwait(false);
+
+                InventoryItem item = await db.Items
+                    .AsNoTracking()
+                    .SingleAsync(
+                        item => item.RunId == request.RunId
+                            && item.ProductId == request.ProductId,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                logger.InventoryReset(item.ProductId, item.AvailableQuantity);
+                return Results.Ok(new InventoryResponse(
+                    item.ProductId,
+                    item.AvailableQuantity));
+            },
+            exception => logger.InventoryResetFailed(
+                exception,
+                request.ProductId,
+                request.Quantity)).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Gets the current available quantity for one product.
     /// </summary>
     /// <param name="productId">The product identifier.</param>
@@ -80,6 +125,7 @@ internal static class EndpointRouteBuilderExtensions {
     /// <returns>The current inventory response.</returns>
     private static async Task<IResult> GetInventoryAsync(
         string productId,
+        Guid runId,
         InventoryDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
@@ -90,7 +136,7 @@ internal static class EndpointRouteBuilderExtensions {
             activity,
             "Inventory.GetInventory.Canceled",
             "Inventory.GetInventory.Failed",
-            () => GetInventoryCoreAsync(productId, db, logger, cancellationToken),
+            () => GetInventoryCoreAsync(runId, productId, db, logger, cancellationToken),
             exception => logger.InventoryRetrievalFailed(exception, productId))
             .ConfigureAwait(false);
     }
@@ -167,18 +213,23 @@ internal static class EndpointRouteBuilderExtensions {
         ILogger logger,
         CancellationToken cancellationToken) {
         InventoryItem? item = await db.Items.SingleOrDefaultAsync(
-            item => item.ProductId == request.ProductId,
+            item => item.RunId == Guid.Empty
+                && item.ProductId == request.ProductId,
             cancellationToken).ConfigureAwait(false);
 
         if (item is null) {
-            item = new InventoryItem { ProductId = request.ProductId };
+            item = new InventoryItem {
+                RunId = Guid.Empty,
+                ProductId = request.ProductId,
+            };
             db.Items.Add(item);
         }
 
         item.AvailableQuantity = request.Quantity;
 
         List<InventoryReservation> reservations = await db.Reservations
-            .Where(reservation => reservation.ProductId == request.ProductId)
+            .Where(reservation => reservation.RunId == Guid.Empty
+                && reservation.ProductId == request.ProductId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -193,6 +244,7 @@ internal static class EndpointRouteBuilderExtensions {
     }
 
     private static async Task<IResult> GetInventoryCoreAsync(
+        Guid runId,
         string productId,
         InventoryDbContext db,
         ILogger logger,
@@ -200,7 +252,8 @@ internal static class EndpointRouteBuilderExtensions {
         InventoryItem? item = await db.Items
             .AsNoTracking()
             .SingleOrDefaultAsync(
-                item => item.ProductId == productId,
+                item => item.RunId == runId
+                    && item.ProductId == productId,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -221,7 +274,8 @@ internal static class EndpointRouteBuilderExtensions {
         InventoryReservation? existingReservation = await db.Reservations
             .AsNoTracking()
             .SingleOrDefaultAsync(
-                reservation => reservation.ReservationId == request.ReservationId,
+                reservation => reservation.RunId == request.RunId
+                    && reservation.ReservationId == request.ReservationId,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -229,7 +283,8 @@ internal static class EndpointRouteBuilderExtensions {
             InventoryItem current = await db.Items
                 .AsNoTracking()
                 .SingleAsync(
-                    item => item.ProductId == productId,
+                    item => item.RunId == request.RunId
+                        && item.ProductId == productId,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -247,7 +302,8 @@ internal static class EndpointRouteBuilderExtensions {
         await using (transaction.ConfigureAwait(false)) {
             InventoryItem? item = await db.Items
                 .SingleOrDefaultAsync(
-                    item => item.ProductId == productId,
+                    item => item.RunId == request.RunId
+                        && item.ProductId == productId,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -270,6 +326,7 @@ internal static class EndpointRouteBuilderExtensions {
             item.AvailableQuantity -= request.Quantity;
 
             db.Reservations.Add(new InventoryReservation {
+                RunId = request.RunId,
                 ReservationId = request.ReservationId,
                 OrderId = request.OrderId,
                 ProductId = productId,
@@ -314,7 +371,8 @@ internal static class EndpointRouteBuilderExtensions {
         InventoryReservation? reservation = await db.Reservations
             .SingleOrDefaultAsync(
                 reservation =>
-                    reservation.ReservationId == request.ReservationId
+                    reservation.RunId == request.RunId
+                    && reservation.ReservationId == request.ReservationId
                     && reservation.ProductId == productId,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -323,7 +381,8 @@ internal static class EndpointRouteBuilderExtensions {
             InventoryItem? current = await db.Items
                 .AsNoTracking()
                 .SingleOrDefaultAsync(
-                    item => item.ProductId == productId,
+                    item => item.RunId == request.RunId
+                        && item.ProductId == productId,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -336,7 +395,8 @@ internal static class EndpointRouteBuilderExtensions {
         }
 
         InventoryItem item = await db.Items.SingleAsync(
-            item => item.ProductId == productId,
+            item => item.RunId == request.RunId
+                && item.ProductId == productId,
             cancellationToken).ConfigureAwait(false);
 
         item.AvailableQuantity += reservation.Quantity;

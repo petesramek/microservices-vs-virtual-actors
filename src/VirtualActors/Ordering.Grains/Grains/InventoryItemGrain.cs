@@ -44,12 +44,38 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
 
     /// <inheritdoc />
     /// <remarks>
+    /// A run-scoped grain is initialized only once. Retries and repeated setup
+    /// requests return its current state without resetting reservations.
+    /// </remarks>
+    public async Task<InventorySnapshot> InitializeForRunAsync(
+        string productId,
+        int quantity) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(productId);
+
+        if (!_state.State.IsInitialized) {
+            _state.State.ProductId = productId;
+            _state.State.AvailableQuantity = quantity;
+            _state.State.Reservations.Clear();
+            _state.State.IsInitialized = true;
+
+            await _state
+                .WriteStateAsync()
+                .ConfigureAwait(true);
+        }
+
+        return CreateSnapshot();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
     /// Replaces the available quantity, removes all active reservations, and
     /// persists the reset state before returning the resulting snapshot.
     /// </remarks>
     public async Task<InventorySnapshot> ResetAsync(int quantity) {
+        _state.State.ProductId = this.GetPrimaryKeyString();
         _state.State.AvailableQuantity = quantity;
         _state.State.Reservations.Clear();
+        _state.State.IsInitialized = true;
 
         await _state
             .WriteStateAsync()
@@ -130,7 +156,7 @@ public sealed class InventoryItemGrain : Grain, IInventoryItemGrain {
     /// <returns>The current inventory snapshot.</returns>
     private InventorySnapshot CreateSnapshot() {
         return new InventorySnapshot(
-            this.GetPrimaryKeyString(),
+            _state.State.ProductId ?? this.GetPrimaryKeyString(),
             _state.State.AvailableQuantity);
     }
 }

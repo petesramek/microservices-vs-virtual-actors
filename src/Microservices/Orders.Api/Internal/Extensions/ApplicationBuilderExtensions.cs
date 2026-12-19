@@ -80,8 +80,11 @@ internal static class ApplicationBuilderExtensions {
                 return;
             }
 
+            string idempotencyIdentity = string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{request.RunId:N}:{request.CustomerId.Length}:{request.CustomerId}:{request.IdempotencyKey}");
             SemaphoreSlim requestLock = orderIdempotencyLocks.GetOrAdd(
-                request.IdempotencyKey,
+                idempotencyIdentity,
                 static _ => new SemaphoreSlim(1, 1));
 
             await requestLock
@@ -95,7 +98,7 @@ internal static class ApplicationBuilderExtensions {
 
                 if (requestLock.CurrentCount == 1) {
                     orderIdempotencyLocks.TryRemove(
-                        request.IdempotencyKey,
+                        idempotencyIdentity,
                         out _);
                 }
             }

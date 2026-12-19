@@ -49,7 +49,44 @@ public sealed class OrderGrain : Grain, IOrderGrain {
     /// a rejected order. A payment rejection releases the inventory reservation
     /// before the rejected order result is persisted.
     /// </remarks>
-    public async Task<GrainOrderResult> PlaceAsync(
+    public Task<GrainOrderResult> PlaceAsync(
+        string idempotencyKey,
+        string customerId,
+        string productId,
+        int quantity,
+        bool simulatePaymentFailure) {
+        return PlaceCoreAsync(
+            this.GetPrimaryKey(),
+            runId: null,
+            idempotencyKey,
+            customerId,
+            productId,
+            quantity,
+            simulatePaymentFailure);
+    }
+
+    /// <inheritdoc />
+    public Task<GrainOrderResult> PlaceForRunAsync(
+        Guid runId,
+        Guid orderId,
+        string idempotencyKey,
+        string customerId,
+        string productId,
+        int quantity,
+        bool simulatePaymentFailure) {
+        return PlaceCoreAsync(
+            orderId,
+            runId,
+            idempotencyKey,
+            customerId,
+            productId,
+            quantity,
+            simulatePaymentFailure);
+    }
+
+    private async Task<GrainOrderResult> PlaceCoreAsync(
+        Guid orderId,
+        Guid? runId,
         string idempotencyKey,
         string customerId,
         string productId,
@@ -59,10 +96,11 @@ public sealed class OrderGrain : Grain, IOrderGrain {
             return _state.State.Result;
         }
 
-        Guid orderId = this.GetPrimaryKey();
         Guid reservationId = Guid.NewGuid();
-        IInventoryItemGrain inventory =
-            GrainFactory.GetGrain<IInventoryItemGrain>(productId);
+        IInventoryItemGrain inventory = runId is null
+            ? GrainFactory.GetGrain<IInventoryItemGrain>(productId)
+            : GrainFactory.GetGrain<IInventoryItemGrain>(
+                RunScopedGrainKeys.InventoryItem(productId, runId.Value));
 
         InventoryReservationResult reservation = await inventory
             .ReserveAsync(reservationId, orderId, quantity)
@@ -72,12 +110,14 @@ public sealed class OrderGrain : Grain, IOrderGrain {
             return await SaveResultAsync(
                 new GrainOrderResult(
                     orderId,
-nameof(OrderStatus.Rejected),
+                    nameof(OrderStatus.Rejected),
                     reservation.Reason)).ConfigureAwait(true);
         }
 
-        IPaymentAccountGrain payment =
-            GrainFactory.GetGrain<IPaymentAccountGrain>(customerId);
+        IPaymentAccountGrain payment = runId is null
+            ? GrainFactory.GetGrain<IPaymentAccountGrain>(customerId)
+            : GrainFactory.GetGrain<IPaymentAccountGrain>(
+                RunScopedGrainKeys.PaymentAccount(customerId, runId.Value));
 
         PaymentAuthorizationResult authorization = await payment
             .AuthorizeAsync(
@@ -95,14 +135,14 @@ nameof(OrderStatus.Rejected),
             return await SaveResultAsync(
                 new GrainOrderResult(
                     orderId,
-nameof(OrderStatus.Rejected),
+                    nameof(OrderStatus.Rejected),
                     authorization.Reason)).ConfigureAwait(true);
         }
 
         return await SaveResultAsync(
             new GrainOrderResult(
                 orderId,
-nameof(OrderStatus.Completed),
+                nameof(OrderStatus.Completed),
                 Reason: null)).ConfigureAwait(true);
     }
 

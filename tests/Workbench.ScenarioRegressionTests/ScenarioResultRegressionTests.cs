@@ -164,7 +164,7 @@ public sealed class ScenarioResultRegressionTests {
         firstResult.Status.ShouldBe(OrderStatus.Completed);
         firstResult.RemainingInventory.ShouldBe(8);
         secondResult.Status.ShouldBe(OrderStatus.Completed);
-        secondResult.RemainingInventory.ShouldBe(10);
+        secondResult.RemainingInventory.ShouldBe(8);
     }
 
     /// <summary>
@@ -229,7 +229,7 @@ public sealed class ScenarioResultRegressionTests {
         successfulResult.RemainingInventory.ShouldBe(8);
         repeatedResult.Status.ShouldBe(OrderStatus.Completed);
         repeatedResult.Reason.ShouldBeNull();
-        repeatedResult.RemainingInventory.ShouldBe(10);
+        repeatedResult.RemainingInventory.ShouldBe(8);
     }
 
     /// <summary>
@@ -294,7 +294,7 @@ public sealed class ScenarioResultRegressionTests {
         firstResult.Status.ShouldBe(OrderStatus.Completed);
         firstResult.RemainingInventory.ShouldBe(8);
         secondResult.Status.ShouldBe(OrderStatus.Completed);
-        secondResult.RemainingInventory.ShouldBe(8);
+        secondResult.RemainingInventory.ShouldBe(6);
     }
 
     /// <summary>
@@ -326,7 +326,7 @@ public sealed class ScenarioResultRegressionTests {
         firstResult.RemainingInventory.ShouldBe(8);
         secondResult.CompletedOrders.ShouldBe(1);
         secondResult.IdempotentResponses.ShouldBe(19);
-        secondResult.RemainingInventory.ShouldBe(10);
+        secondResult.RemainingInventory.ShouldBe(8);
     }
 
     private static (ScenarioRunner Runner, IServiceClient Client) CreateSingleOrderScenarioRunner() {
@@ -399,16 +399,18 @@ public sealed class ScenarioResultRegressionTests {
 
     private sealed class ScenarioRegressionHttpMessageHandler : HttpMessageHandler {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-        private readonly ConcurrentDictionary<string, int> inventoryByProductId = new(StringComparer.OrdinalIgnoreCase);
-        private readonly ConcurrentDictionary<string, StoredOrder> ordersByIdempotencyKey = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<(Guid RunId, string ProductId), int> inventoryByRunAndProduct = new();
+        private readonly ConcurrentDictionary<(Guid RunId, string CustomerId, string IdempotencyKey), StoredOrder> ordersByIdempotencyKey = new();
         private readonly SemaphoreSlim gate = new(1, 1);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) {
             var path = request.RequestUri?.AbsolutePath ?? string.Empty;
 
-            if (request.Method == HttpMethod.Post && path.Equals("/api/scenarios/reset", StringComparison.OrdinalIgnoreCase)) {
-                ResetInventoryRequest reset = await ReadJsonAsync<ResetInventoryRequest>(request, cancellationToken).ConfigureAwait(false);
-                inventoryByProductId[reset.ProductId] = reset.Quantity;
+            if (request.Method == HttpMethod.Post && path.Equals("/api/scenarios/initialize", StringComparison.OrdinalIgnoreCase)) {
+                InitializeInventoryRequest initialize = await ReadJsonAsync<InitializeInventoryRequest>(request, cancellationToken).ConfigureAwait(false);
+                inventoryByRunAndProduct.TryAdd(
+                    (initialize.RunId, initialize.ProductId),
+                    initialize.Quantity);
                 return Json(new { ok = true });
             }
 
@@ -419,7 +421,13 @@ public sealed class ScenarioResultRegressionTests {
 
             if (request.Method == HttpMethod.Get && path.StartsWith("/api/inventory/", StringComparison.OrdinalIgnoreCase)) {
                 var productId = Uri.UnescapeDataString(path.Split('/').Last());
-                var quantity = inventoryByProductId.GetValueOrDefault(productId);
+                string runIdValue = request.RequestUri!.Query
+                    .TrimStart('?')
+                    .Split('&', StringSplitOptions.RemoveEmptyEntries)
+                    .Single(value => value.StartsWith("runId=", StringComparison.Ordinal))
+                    ["runId=".Length..];
+                Guid runId = Guid.Parse(runIdValue);
+                var quantity = inventoryByRunAndProduct.GetValueOrDefault((runId, productId));
                 return Json(new InventoryResponse(productId, quantity));
             }
 
@@ -431,24 +439,26 @@ public sealed class ScenarioResultRegressionTests {
         private async Task<HttpResponseMessage> PlaceOrderAsync(RunScenarioRequest request, CancellationToken cancellationToken) {
             await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try {
-                string idempotencyIdentity = CreateIdempotencyIdentity(request);
+                (Guid RunId, string CustomerId, string IdempotencyKey) idempotencyIdentity =
+                    CreateIdempotencyIdentity(request);
                 if (ordersByIdempotencyKey.TryGetValue(
                     idempotencyIdentity,
                     out StoredOrder? existing)) {
                     return Json(ToOrderResponse(existing));
                 }
 
-                var currentInventory = inventoryByProductId.GetValueOrDefault(request.ProductId);
+                var inventoryKey = (request.RunId, request.ProductId);
+                var currentInventory = inventoryByRunAndProduct.GetValueOrDefault(inventoryKey);
                 if (currentInventory < request.Quantity) {
                     var rejected = new StoredOrder(request.OrderId, OrderStatus.Rejected, "InsufficientInventory");
                     ordersByIdempotencyKey.TryAdd(idempotencyIdentity, rejected);
                     return Json(ToOrderResponse(rejected));
                 }
 
-                inventoryByProductId[request.ProductId] = currentInventory - request.Quantity;
+                inventoryByRunAndProduct[inventoryKey] = currentInventory - request.Quantity;
 
                 if (request.SimulatePaymentFailure) {
-                    inventoryByProductId[request.ProductId] += request.Quantity;
+                    inventoryByRunAndProduct[inventoryKey] += request.Quantity;
                     var paymentRejected = new StoredOrder(request.OrderId, OrderStatus.Rejected, "PaymentFailed");
                     ordersByIdempotencyKey.TryAdd(idempotencyIdentity, paymentRejected);
                     return Json(ToOrderResponse(paymentRejected));
@@ -462,9 +472,9 @@ public sealed class ScenarioResultRegressionTests {
             }
         }
 
-        private static string CreateIdempotencyIdentity(
-            RunScenarioRequest request) {
-            return $"{request.CustomerId}:{request.IdempotencyKey}";
+        private static (Guid RunId, string CustomerId, string IdempotencyKey)
+            CreateIdempotencyIdentity(RunScenarioRequest request) {
+            return (request.RunId, request.CustomerId, request.IdempotencyKey);
         }
 
         private static OrderResponse ToOrderResponse(StoredOrder order) {

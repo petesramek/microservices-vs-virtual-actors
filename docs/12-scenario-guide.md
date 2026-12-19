@@ -9,6 +9,8 @@ Each scenario exercises the same order workflow through two implementation style
 
 Every scenario run compares both implementations through the same request semantics and normalized result contract. The goal is not to identify a universal winner. The goal is to make differences in state ownership, concurrency, failure policy, idempotency, contention, and operations visible.
 
+Each submission receives a unique run identifier. Inventory, orders, and payment idempotency are scoped to that identifier, so one browser window does not reset or consume another run's state. Retrying initialization with the same identifier preserves the existing state. Run data is currently retained in the configured stores; automated expiry and cleanup are not implemented.
+
 ## How to read this guide
 
 Each scenario follows the same structure:

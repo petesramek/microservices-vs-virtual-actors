@@ -36,7 +36,7 @@ internal static class EndpointRouteBuilderExtensions {
             Phase = "Microservices",
         }));
 
-        endpoints.MapPost("/api/scenarios/reset", ResetScenarioAsync);
+        endpoints.MapPost("/api/scenarios/initialize", InitializeScenarioAsync);
         endpoints.MapGet("/api/inventory/{productId}", GetInventoryAsync);
         endpoints.MapPost("/api/orders", PlaceOrderAsync);
         endpoints.MapGet("/api/orders/{orderId:guid}", GetOrderAsync);
@@ -45,38 +45,25 @@ internal static class EndpointRouteBuilderExtensions {
     }
 
     /// <summary>
-    /// Clears persisted orders and resets inventory for the selected product.
+    /// Initializes isolated inventory for a scenario run without deleting
+    /// existing order or inventory state.
     /// </summary>
-    /// <param name="request">The requested inventory reset.</param>
-    /// <param name="inventoryClient">The Inventory API client.</param>
-    /// <param name="db">The orders database context.</param>
-    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
-    /// <param name="cancellationToken">The token used to cancel the operation.</param>
-    /// <returns>The resulting inventory response.</returns>
-    private static async Task<IResult> ResetScenarioAsync(
-        ResetInventoryRequest request,
+    private static async Task<IResult> InitializeScenarioAsync(
+        InitializeInventoryRequest request,
         IInventoryClient inventoryClient,
-        OrdersDbContext db,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
         Activity? activity = Activity.Current;
-        ILogger logger = loggerFactory.CreateLogger("Orders.ResetInventory");
+        ILogger logger = loggerFactory.CreateLogger("Orders.InitializeScenario");
         logger.ResettingInventory(request.ProductId, request.Quantity);
 
         return await EndpointExecution.ExecuteAsync(
             activity,
-            "Orders.ResetInventory.Canceled",
-            "Orders.ResetInventory.Failed",
+            "Orders.InitializeScenario.Canceled",
+            "Orders.InitializeScenario.Failed",
             async () => {
-                db.Orders.RemoveRange(
-                    await db.Orders
-                        .ToListAsync(cancellationToken)
-                        .ConfigureAwait(false));
-
-                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
                 InventoryResponse inventory = await inventoryClient
-                    .ResetAsync(request, cancellationToken)
+                    .InitializeAsync(request, cancellationToken)
                     .ConfigureAwait(false);
 
                 logger.InventoryReset(
@@ -101,6 +88,7 @@ internal static class EndpointRouteBuilderExtensions {
     /// <returns>The current inventory response.</returns>
     private static async Task<IResult> GetInventoryAsync(
         string productId,
+        Guid runId,
         IInventoryClient inventoryClient,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken) {
@@ -113,7 +101,7 @@ internal static class EndpointRouteBuilderExtensions {
             "Orders.GetInventory.Failed",
             async () => {
                 InventoryResponse inventory = await inventoryClient
-                    .GetAsync(productId, cancellationToken)
+                    .GetAsync(runId, productId, cancellationToken)
                     .ConfigureAwait(false);
 
                 logger.InventoryRetrieved(
@@ -220,7 +208,9 @@ internal static class EndpointRouteBuilderExtensions {
         OrderRecord? existing = await db.Orders
             .AsNoTracking()
             .SingleOrDefaultAsync(
-                order => order.IdempotencyKey == request.IdempotencyKey,
+                order => order.RunId == request.RunId
+                    && order.CustomerId == request.CustomerId
+                    && order.IdempotencyKey == request.IdempotencyKey,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -240,7 +230,8 @@ internal static class EndpointRouteBuilderExtensions {
                 new ReserveInventoryRequest(
                     reservationId,
                     request.OrderId,
-                    request.Quantity),
+                    request.Quantity,
+                    request.RunId),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -263,14 +254,15 @@ internal static class EndpointRouteBuilderExtensions {
                     request.OrderId,
                     request.CustomerId,
                     request.IdempotencyKey,
-                    request.SimulatePaymentFailure),
+                    request.SimulatePaymentFailure,
+                    request.RunId),
                 cancellationToken)
             .ConfigureAwait(false);
 
         if (!payment.Authorized) {
             await inventoryClient.ReleaseAsync(
                 request.ProductId,
-                new ReleaseInventoryRequest(reservationId),
+                new ReleaseInventoryRequest(reservationId, request.RunId),
                 cancellationToken).ConfigureAwait(false);
 
             return await RejectOrderAsync(
@@ -293,6 +285,7 @@ internal static class EndpointRouteBuilderExtensions {
         RunScenarioRequest request,
         Guid reservationId) {
         return new OrderRecord {
+            RunId = request.RunId,
             OrderId = request.OrderId,
             IdempotencyKey = request.IdempotencyKey,
             CustomerId = request.CustomerId,

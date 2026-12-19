@@ -7,11 +7,9 @@ using Workbench.Contracts.Inventory;
 /// </summary>
 public interface IInventoryClient {
     /// <summary>
-    /// Resets the available inventory quantity for a product.
+    /// Initializes inventory for a run without overwriting an existing run.
     /// </summary>
-    /// <param name="request">
-    /// The request containing the product identifier and replacement quantity.
-    /// </param>
+    /// <param name="request">The run-scoped initialization values.</param>
     /// <param name="cancellationToken">
     /// The token that cancels the inventory request.
     /// </param>
@@ -23,13 +21,14 @@ public interface IInventoryClient {
     /// <paramref name="cancellationToken"/> is canceled while the request is in
     /// progress.
     /// </exception>
-    Task<InventoryResponse> ResetAsync(
-        ResetInventoryRequest request,
+    Task<InventoryResponse> InitializeAsync(
+        InitializeInventoryRequest request,
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Retrieves the current inventory for a product.
+    /// Retrieves the current inventory for a product within one scenario run.
     /// </summary>
+    /// <param name="runId">The scenario run identifier.</param>
     /// <param name="productId">The product identifier.</param>
     /// <param name="cancellationToken">
     /// The token that cancels the inventory request.
@@ -43,6 +42,7 @@ public interface IInventoryClient {
     /// progress.
     /// </exception>
     Task<InventoryResponse> GetAsync(
+        Guid runId,
         string productId,
         CancellationToken cancellationToken);
 

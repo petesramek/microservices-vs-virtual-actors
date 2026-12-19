@@ -23,6 +23,12 @@ public sealed record RunScenarioRequest {
     public ScenarioKind Scenario { get; set; } = ScenarioKind.SuccessfulOrder;
 
     /// <summary>
+    /// Gets or sets the identifier that scopes all state created by this run.
+    /// </summary>
+    /// <value>A unique identifier generated for each scenario execution.</value>
+    public Guid RunId { get; set; } = Guid.NewGuid();
+
+    /// <summary>
     /// Gets or sets the product identifier used by the workflow.
     /// </summary>
     /// <value>

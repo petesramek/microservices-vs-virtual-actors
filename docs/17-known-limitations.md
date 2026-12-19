@@ -117,7 +117,7 @@ A production data platform would require deliberate decisions for:
 - regional replication
 - storage performance and capacity
 
-The sample demonstrates ownership and state transitions. It does not provide a production persistence strategy.
+The sample demonstrates ownership and state transitions. It does not provide a production persistence strategy. Scenario state is isolated by run identifier, but the repository does not yet expire or clean up completed runs; long-running deployments would need an explicit retention policy.
 
 ## Simplified payment behavior
 

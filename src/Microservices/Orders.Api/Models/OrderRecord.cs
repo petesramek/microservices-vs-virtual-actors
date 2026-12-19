@@ -10,6 +10,11 @@ namespace Orders.Api.Models;
 /// </remarks>
 public sealed class OrderRecord {
     /// <summary>
+    /// Gets or sets the scenario run that owns this order.
+    /// </summary>
+    public Guid RunId { get; set; }
+
+    /// <summary>
     /// Gets or sets the order identifier.
     /// </summary>
     /// <value>The unique identifier of the order.</value>

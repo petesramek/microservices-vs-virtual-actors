@@ -14,6 +14,16 @@ using Orleans;
 [Alias("Ordering.Grains.Grains.Abstraction.IInventoryItemGrain")]
 public interface IInventoryItemGrain : IGrainWithStringKey {
     /// <summary>
+    /// Initializes a run-scoped inventory grain once without overwriting an
+    /// existing run's inventory.
+    /// </summary>
+    /// <param name="productId">The product identifier returned in snapshots.</param>
+    /// <param name="quantity">The initial available quantity.</param>
+    /// <returns>The initial or existing inventory snapshot.</returns>
+    [Alias("InitializeForRunAsync")]
+    Task<InventorySnapshot> InitializeForRunAsync(string productId, int quantity);
+
+    /// <summary>
     /// Resets the available inventory quantity for deterministic scenarios.
     /// </summary>
     /// <param name="quantity">

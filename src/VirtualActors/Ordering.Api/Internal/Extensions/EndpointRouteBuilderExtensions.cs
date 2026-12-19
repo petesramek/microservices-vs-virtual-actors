@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Ordering.Api.Internal.Observability.Logging;
 using Ordering.Api.Logging;
 using Ordering.Grains.Contracts;
+using Ordering.Grains.Grains;
 using Ordering.Grains.Grains.Abstraction;
 using Orleans;
 using Workbench.Contracts.Inventory;
@@ -37,9 +38,11 @@ internal static class EndpointRouteBuilderExtensions {
 
         RouteGroupBuilder api = endpoints.MapGroup("/api");
 
+        api.MapPost("/scenarios/initialize", InitializeInventoryAsync);
         api.MapPost("/scenarios/reset", ResetInventoryAsync);
         api.MapGet("/inventory/{productId}", GetInventoryAsync);
         api.MapPost("/orders", PlaceOrderAsync);
+        api.MapGet("/orders/{runId:guid}/{orderId:guid}", GetRunOrderAsync);
         api.MapGet("/orders/{orderId:guid}", GetOrderAsync);
 
         return endpoints;
@@ -54,6 +57,39 @@ internal static class EndpointRouteBuilderExtensions {
             Name = "Ordering API",
             Phase = "Virtual Actors",
         });
+    }
+
+    /// <summary>
+    /// Initializes a run-scoped inventory grain without resetting existing state.
+    /// </summary>
+    private static async Task<IResult> InitializeInventoryAsync(
+        InitializeInventoryRequest request,
+        IClusterClient client,
+        ILoggerFactory loggerFactory) {
+        ILogger logger = loggerFactory.CreateLogger("Ordering.InitializeInventory");
+        IInventoryItemGrain inventory = client.GetGrain<IInventoryItemGrain>(
+            RunScopedGrainKeys.InventoryItem(request.ProductId, request.RunId));
+
+        logger.ResettingInventory(request.ProductId, request.Quantity);
+
+        try {
+            InventorySnapshot snapshot = await inventory
+                .InitializeForRunAsync(request.ProductId, request.Quantity)
+                .ConfigureAwait(false);
+
+            logger.InventoryReset(snapshot.ProductId, snapshot.AvailableQuantity);
+            return Results.Ok(new InventoryResponse(
+                snapshot.ProductId,
+                snapshot.AvailableQuantity));
+        } catch (OperationCanceledException) {
+            throw;
+        } catch (Exception exception) {
+            logger.InventoryResetFailed(
+                exception,
+                request.ProductId,
+                request.Quantity);
+            return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
+        }
     }
 
     /// <summary>
@@ -108,11 +144,12 @@ internal static class EndpointRouteBuilderExtensions {
     /// <returns>An HTTP result containing the inventory snapshot.</returns>
     private static async Task<IResult> GetInventoryAsync(
         string productId,
+        Guid runId,
         IClusterClient client,
         ILoggerFactory loggerFactory) {
         ILogger logger = loggerFactory.CreateLogger("Ordering.GetInventory");
-        IInventoryItemGrain inventory =
-            client.GetGrain<IInventoryItemGrain>(productId);
+        IInventoryItemGrain inventory = client.GetGrain<IInventoryItemGrain>(
+            RunScopedGrainKeys.InventoryItem(productId, runId));
 
         try {
             InventorySnapshot snapshot = await inventory
@@ -148,7 +185,8 @@ internal static class EndpointRouteBuilderExtensions {
         IClusterClient client,
         ILoggerFactory loggerFactory) {
         ILogger logger = loggerFactory.CreateLogger("Ordering.PlaceOrder");
-        IOrderGrain order = client.GetGrain<IOrderGrain>(request.OrderId);
+        IOrderGrain order = client.GetGrain<IOrderGrain>(
+            RunScopedGrainKeys.Order(request.OrderId, request.RunId));
 
         logger.PlacingOrder(
             request.OrderId,
@@ -158,7 +196,9 @@ internal static class EndpointRouteBuilderExtensions {
 
         try {
             GrainOrderResult result = await order
-                .PlaceAsync(
+                .PlaceForRunAsync(
+                    request.RunId,
+                    request.OrderId,
                     request.IdempotencyKey,
                     request.CustomerId,
                     request.ProductId,
@@ -184,6 +224,21 @@ internal static class EndpointRouteBuilderExtensions {
     }
 
     /// <summary>
+    /// Retrieves the current result for an order within its scenario run.
+    /// </summary>
+    private static Task<IResult> GetRunOrderAsync(
+        Guid runId,
+        Guid orderId,
+        IClusterClient client,
+        ILoggerFactory loggerFactory) {
+        return GetOrderCoreAsync(
+            orderId,
+            client.GetGrain<IOrderGrain>(
+                RunScopedGrainKeys.Order(orderId, runId)),
+            loggerFactory);
+    }
+
+    /// <summary>
     /// Retrieves the current result for an order.
     /// </summary>
     /// <param name="orderId">The order identifier.</param>
@@ -197,8 +252,16 @@ internal static class EndpointRouteBuilderExtensions {
         Guid orderId,
         IClusterClient client,
         ILoggerFactory loggerFactory) {
-        ILogger logger = loggerFactory.CreateLogger("Ordering.GetOrder");
         IOrderGrain order = client.GetGrain<IOrderGrain>(orderId);
+        return await GetOrderCoreAsync(orderId, order, loggerFactory)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> GetOrderCoreAsync(
+        Guid orderId,
+        IOrderGrain order,
+        ILoggerFactory loggerFactory) {
+        ILogger logger = loggerFactory.CreateLogger("Ordering.GetOrder");
 
         try {
             GrainOrderResult? result = await order

@@ -23,15 +23,16 @@ public abstract class HttpServiceClient(HttpClient httpClient, string name)
     public abstract ServiceArchitecture Architecture { get; }
 
     /// <inheritdoc />
-    public async Task ResetInventoryAsync(
+    public async Task InitializeInventoryAsync(
+        Guid runId,
         string productId,
         int quantity,
         CancellationToken cancellationToken) {
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
-            "/api/scenarios/reset") {
+            "/api/scenarios/initialize") {
             Content = JsonContent.Create(
-                new ResetInventoryRequest(productId, quantity)),
+                new InitializeInventoryRequest(runId, productId, quantity)),
         };
 
         AddRequestHeaders(message);
@@ -70,11 +71,12 @@ public abstract class HttpServiceClient(HttpClient httpClient, string name)
 
     /// <inheritdoc />
     public async Task<InventoryResponse> GetInventoryAsync(
+        Guid runId,
         string productId,
         CancellationToken cancellationToken) {
         using var message = new HttpRequestMessage(
             HttpMethod.Get,
-            $"/api/inventory/{Uri.EscapeDataString(productId)}");
+            $"/api/inventory/{Uri.EscapeDataString(productId)}?runId={runId:D}");
 
         AddRequestHeaders(message);
 

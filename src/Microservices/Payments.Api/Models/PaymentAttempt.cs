@@ -9,6 +9,11 @@ namespace Payments.Api.Models;
 /// </remarks>
 public sealed class PaymentAttempt {
     /// <summary>
+    /// Gets or sets the scenario run that owns this payment attempt.
+    /// </summary>
+    public Guid RunId { get; set; }
+
+    /// <summary>
     /// Gets or sets the payment identifier.
     /// </summary>
     /// <value>The unique identifier of the payment attempt.</value>

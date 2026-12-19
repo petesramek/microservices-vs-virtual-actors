@@ -14,6 +14,28 @@ using Orleans;
 [Alias($"Ordering.Grains.Grains.Abstraction.IOrderGrain")]
 public interface IOrderGrain : IGrainWithGuidKey {
     /// <summary>
+    /// Places an order whose state and related state are scoped to a scenario
+    /// run.
+    /// </summary>
+    /// <param name="runId">The scenario run identifier.</param>
+    /// <param name="orderId">The externally visible order identifier.</param>
+    /// <param name="idempotencyKey">The key used to identify repeated requests.</param>
+    /// <param name="customerId">The customer placing the order.</param>
+    /// <param name="productId">The product being ordered.</param>
+    /// <param name="quantity">The requested product quantity.</param>
+    /// <param name="simulatePaymentFailure">Whether to simulate payment failure.</param>
+    /// <returns>The completed or rejected order result.</returns>
+    [Alias("PlaceForRunAsync")]
+    Task<GrainOrderResult> PlaceForRunAsync(
+        Guid runId,
+        Guid orderId,
+        string idempotencyKey,
+        string customerId,
+        string productId,
+        int quantity,
+        bool simulatePaymentFailure);
+
+    /// <summary>
     /// Places the order when the supplied idempotency key has not already been
     /// processed for this order identity.
     /// </summary>

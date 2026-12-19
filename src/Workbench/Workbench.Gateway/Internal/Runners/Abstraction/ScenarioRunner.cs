@@ -52,7 +52,8 @@ internal abstract class ScenarioRunner : IScenarioRunner {
             PrepareRequest(request);
 
         await serviceClient
-            .ResetInventoryAsync(
+            .InitializeInventoryAsync(
+                effectiveRequest.RunId,
                 effectiveRequest.ProductId,
                 effectiveRequest.InitialStock,
                 cancellationToken)
@@ -67,6 +68,7 @@ internal abstract class ScenarioRunner : IScenarioRunner {
 
         InventoryResponse inventory = await serviceClient
             .GetInventoryAsync(
+                effectiveRequest.RunId,
                 effectiveRequest.ProductId,
                 cancellationToken)
             .ConfigureAwait(false);

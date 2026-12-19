@@ -10,6 +10,11 @@ namespace Inventory.Api.Models;
 /// </remarks>
 public sealed class InventoryItem {
     /// <summary>
+    /// Gets or sets the scenario run that owns this inventory item.
+    /// </summary>
+    public Guid RunId { get; set; }
+
+    /// <summary>
     /// Gets or sets the product identifier.
     /// </summary>
     /// <value>The unique identifier of the associated product.</value>

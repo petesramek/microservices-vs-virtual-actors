@@ -1,6 +1,7 @@
 namespace VirtualActors.Tests;
 
 using Ordering.Grains.Contracts;
+using Ordering.Grains.Grains;
 using Ordering.Grains.Grains.Abstraction;
 using Shouldly;
 using Workbench.Contracts.Orders;
@@ -90,6 +91,51 @@ public sealed class VirtualActorOrderWorkflowTests {
 
         first.ShouldBe(second);
         inventory.AvailableQuantity.ShouldBe(8);
+    }
+
+    [Fact]
+    public async Task ScenarioRunsKeepGrainStateIndependentAndInitializationDoesNotResetIt() {
+        string productId = UniqueProductId();
+        Guid firstRunId = Guid.NewGuid();
+        Guid secondRunId = Guid.NewGuid();
+        IInventoryItemGrain firstInventory = _fixture.Cluster.Client
+            .GetGrain<IInventoryItemGrain>(RunScopedGrainKeys.InventoryItem(productId, firstRunId));
+        IInventoryItemGrain secondInventory = _fixture.Cluster.Client
+            .GetGrain<IInventoryItemGrain>(RunScopedGrainKeys.InventoryItem(productId, secondRunId));
+
+        await firstInventory.InitializeForRunAsync(productId, 2);
+        await secondInventory.InitializeForRunAsync(productId, 10);
+
+        Guid orderId = Guid.NewGuid();
+        IOrderGrain firstOrder = _fixture.Cluster.Client
+            .GetGrain<IOrderGrain>(RunScopedGrainKeys.Order(orderId, firstRunId));
+        IOrderGrain secondOrder = _fixture.Cluster.Client
+            .GetGrain<IOrderGrain>(RunScopedGrainKeys.Order(orderId, secondRunId));
+        GrainOrderResult[] results = await Task.WhenAll(
+            firstOrder.PlaceForRunAsync(
+                firstRunId,
+                orderId,
+                "shared-key",
+                "customer-001",
+                productId,
+                2,
+                simulatePaymentFailure: false),
+            secondOrder.PlaceForRunAsync(
+                secondRunId,
+                orderId,
+                "shared-key",
+                "customer-001",
+                productId,
+                2,
+                simulatePaymentFailure: false));
+
+        await firstInventory.InitializeForRunAsync(productId, 10);
+        InventorySnapshot firstSnapshot = await firstInventory.GetAsync();
+        InventorySnapshot secondSnapshot = await secondInventory.GetAsync();
+
+        results.ShouldAllBe(result => result.Status == OrderStatus.Completed.ToString());
+        firstSnapshot.AvailableQuantity.ShouldBe(0);
+        secondSnapshot.AvailableQuantity.ShouldBe(8);
     }
 
     private async Task ResetInventoryAsync(string productId, int quantity) {

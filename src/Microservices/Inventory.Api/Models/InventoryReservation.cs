@@ -10,6 +10,11 @@ namespace Inventory.Api.Models;
 /// </remarks>
 public sealed class InventoryReservation {
     /// <summary>
+    /// Gets or sets the scenario run that owns this reservation.
+    /// </summary>
+    public Guid RunId { get; set; }
+
+    /// <summary>
     /// Gets or sets the reservation identifier.
     /// </summary>
     /// <value>The unique identifier of the inventory reservation.</value>

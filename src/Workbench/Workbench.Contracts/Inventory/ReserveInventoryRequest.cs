@@ -9,4 +9,5 @@ namespace Workbench.Contracts.Inventory;
 public sealed record ReserveInventoryRequest(
     Guid ReservationId,
     Guid OrderId,
-    int Quantity);
+    int Quantity,
+    Guid RunId = default);

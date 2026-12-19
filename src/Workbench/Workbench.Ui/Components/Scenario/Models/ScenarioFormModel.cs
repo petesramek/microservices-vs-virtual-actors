@@ -100,6 +100,7 @@ public sealed class ScenarioFormModel : IValidatableObject {
 
         return new RunScenarioRequest {
             Scenario = Scenario,
+            RunId = Guid.NewGuid(),
             ProductId = ProductId.Trim(),
             CustomerId = CustomerId.Trim(),
             Quantity = Quantity,

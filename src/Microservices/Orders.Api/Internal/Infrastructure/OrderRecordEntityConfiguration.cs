@@ -65,7 +65,11 @@ internal sealed class OrderRecordEntityConfiguration
             .HasMaxLength(ReasonMaximumLength);
 
         builder
-            .HasIndex(static order => order.IdempotencyKey)
+            .HasIndex(static order => new {
+                order.RunId,
+                order.CustomerId,
+                order.IdempotencyKey,
+            })
             .IsUnique();
     }
 }

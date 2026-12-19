@@ -1,6 +1,7 @@
 namespace Payments.Api;
 
 using Hosting.ServiceDefaults.Extensions;
+using Hosting.ServiceDefaults.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Payments.Api.Internal.Extensions;
 using Payments.Api.Internal.Infrastructure;
@@ -91,6 +92,31 @@ public class Program {
             await db.Database
                 .EnsureCreatedAsync()
                 .ConfigureAwait(false);
+            await db.Database.OpenConnectionAsync().ConfigureAwait(false);
+
+            try {
+                var connection = db.Database.GetDbConnection();
+                if (!await SqliteSchemaUtilities.HasColumnAsync(
+                    connection,
+                    "PaymentAttempts",
+                    "RunId").ConfigureAwait(false)) {
+                    await SqliteSchemaUtilities.ExecuteAsync(
+                        connection,
+                        "ALTER TABLE PaymentAttempts ADD COLUMN RunId TEXT NOT NULL "
+                            + "DEFAULT '00000000-0000-0000-0000-000000000000';")
+                        .ConfigureAwait(false);
+                }
+
+                await SqliteSchemaUtilities.ExecuteAsync(
+                    connection,
+                    "DROP INDEX IF EXISTS IX_PaymentAttempts_IdempotencyKey; "
+                        + "CREATE UNIQUE INDEX IF NOT EXISTS "
+                        + "IX_PaymentAttempts_RunId_CustomerId_IdempotencyKey "
+                        + "ON PaymentAttempts (RunId, CustomerId, IdempotencyKey);")
+                    .ConfigureAwait(false);
+            } finally {
+                await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+            }
         }
     }
 }
