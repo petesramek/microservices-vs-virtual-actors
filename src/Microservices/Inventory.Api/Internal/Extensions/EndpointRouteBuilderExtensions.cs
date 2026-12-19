@@ -88,7 +88,7 @@ internal static class EndpointRouteBuilderExtensions {
             "Inventory.InitializeInventory.Canceled",
             "Inventory.InitializeInventory.Failed",
             async () => {
-                await db.Database.ExecuteSqlInterpolatedAsync(
+                await db.Database.ExecuteSqlAsync(
                     $"""
                     INSERT INTO Items (RunId, ProductId, AvailableQuantity)
                     VALUES ({request.RunId}, {request.ProductId}, {request.Quantity})
