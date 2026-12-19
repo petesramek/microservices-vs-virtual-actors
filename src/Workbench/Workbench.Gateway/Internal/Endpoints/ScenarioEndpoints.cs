@@ -37,8 +37,7 @@ internal static class ScenarioEndpoints {
     }
 
     /// <summary>
-    /// Runs a workbench scenario against the architecture implementations
-    /// selected by the request header.
+    /// Runs a workbench scenario against both architecture implementations.
     /// </summary>
     /// <param name="request">The scenario execution request.</param>
     /// <param name="scenarioRunnerProvider">The scenario runner provider.</param>
@@ -56,8 +55,8 @@ internal static class ScenarioEndpoints {
     /// The token that cancels scenario execution.
     /// </param>
     /// <returns>
-    /// An HTTP 200 response containing the selected execution results
-    /// , or HTTP 500 for an unexpected execution failure.
+    /// An HTTP 200 response containing the execution results, or HTTP 500 for
+    /// an unexpected execution failure.
     /// </returns>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="cancellationToken"/> is canceled while a scenario is
@@ -251,7 +250,7 @@ internal static class ScenarioEndpoints {
     /// The client for the architecture implementation being executed.
     /// </param>
     /// <param name="request">The scenario execution request.</param>
-    /// <param name="logger"></param>
+    /// <param name="logger">The logger used to record execution failures.</param>
     /// <param name="cancellationToken">
     /// The token that cancels architecture execution.
     /// </param>

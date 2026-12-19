@@ -96,6 +96,10 @@ internal static class EndpointRouteBuilderExtensions {
     /// <summary>
     /// Initializes a run-scoped inventory grain without resetting existing state.
     /// </summary>
+    /// <param name="request">The run and initial inventory values.</param>
+    /// <param name="client">The Orleans cluster client.</param>
+    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
+    /// <returns>The inventory initialized for the requested run.</returns>
     private static async Task<IResult> InitializeInventoryAsync(
         InitializeInventoryRequest request,
         IClusterClient client,
@@ -144,9 +148,10 @@ internal static class EndpointRouteBuilderExtensions {
     }
 
     /// <summary>
-    /// Retrieves the current inventory snapshot for a product.
+    /// Retrieves the current inventory snapshot for a product in a scenario run.
     /// </summary>
     /// <param name="productId">The product identifier.</param>
+    /// <param name="runId">The scenario run identifier.</param>
     /// <param name="client">The Orleans cluster client.</param>
     /// <param name="loggerFactory">The logger factory.</param>
     /// <returns>An HTTP result containing the inventory snapshot.</returns>
@@ -171,41 +176,64 @@ internal static class EndpointRouteBuilderExtensions {
     }
 
     /// <summary>
-    /// Places an order through its order grain.
+    /// Places an order through its run-scoped order grain.
     /// </summary>
+    /// <param name="request">The order scenario request.</param>
+    /// <param name="client">The Orleans cluster client.</param>
+    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
+    /// <returns>The completed or rejected order response.</returns>
     private static async Task<IResult> PlaceOrderAsync(
         RunScenarioRequest request,
         IClusterClient client,
         ILoggerFactory loggerFactory) {
         ILogger logger = loggerFactory.CreateLogger("Ordering.PlaceOrder");
-        IOrderGrain order = client.GetGrain<IOrderGrain>(
-            RunScopedGrainKeys.Order(request.OrderId, request.RunId));
-
         logger.PlacingOrder(
             request.OrderId,
             request.CustomerId,
             request.ProductId,
             request.Quantity);
 
-        GrainOrderResult result = await order
-            .PlaceForRunAsync(
-                request.RunId,
-                request.OrderId,
-                request.IdempotencyKey,
-                request.CustomerId,
-                request.ProductId,
-                request.Quantity,
-                request.SimulatePaymentFailure)
+        GrainOrderResult result = await PlaceRunOrderAsync(
+            GetRunOrderGrain(client, request),
+            request)
             .ConfigureAwait(false);
 
         logger.OrderCompletedWithStatus(result.OrderId, result.Status);
-
         return Results.Ok(ToResponse(result));
+
+        // Gets the order grain keyed by both order and scenario run.
+        static IOrderGrain GetRunOrderGrain(
+            IClusterClient clusterClient,
+            RunScenarioRequest scenarioRequest) {
+            return clusterClient.GetGrain<IOrderGrain>(
+                RunScopedGrainKeys.Order(
+                    scenarioRequest.OrderId,
+                    scenarioRequest.RunId));
+        }
+
+        // Passes the scenario request values to the run-scoped order grain.
+        static Task<GrainOrderResult> PlaceRunOrderAsync(
+            IOrderGrain orderGrain,
+            RunScenarioRequest scenarioRequest) {
+            return orderGrain.PlaceForRunAsync(
+                scenarioRequest.RunId,
+                scenarioRequest.OrderId,
+                scenarioRequest.IdempotencyKey,
+                scenarioRequest.CustomerId,
+                scenarioRequest.ProductId,
+                scenarioRequest.Quantity,
+                scenarioRequest.SimulatePaymentFailure);
+        }
     }
 
     /// <summary>
     /// Retrieves the current result for an order within its scenario run.
     /// </summary>
+    /// <param name="runId">The scenario run identifier.</param>
+    /// <param name="orderId">The order identifier.</param>
+    /// <param name="client">The Orleans cluster client.</param>
+    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
+    /// <returns>The order response or an HTTP 404 result.</returns>
     private static Task<IResult> GetRunOrderAsync(
         Guid runId,
         Guid orderId,
@@ -236,6 +264,13 @@ internal static class EndpointRouteBuilderExtensions {
             .ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Gets the result from an order grain and maps it to an HTTP response.
+    /// </summary>
+    /// <param name="orderId">The externally visible order identifier.</param>
+    /// <param name="order">The grain containing the order result.</param>
+    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
+    /// <returns>The order response or an HTTP 404 result.</returns>
     private static async Task<IResult> GetOrderCoreAsync(
         Guid orderId,
         IOrderGrain order,

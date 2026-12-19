@@ -68,7 +68,7 @@ internal static class EndpointRouteBuilderExtensions {
     /// </summary>
     /// <param name="request">The payment authorization request.</param>
     /// <param name="db">The payments database context.</param>
-    /// <param name="loggerFactory">The logger factory.</param>
+    /// <param name="loggerFactory">The factory used to create the endpoint logger.</param>
     /// <param name="cancellationToken">
     /// The token that cancels request processing and database operations.
     /// </param>
@@ -92,73 +92,94 @@ internal static class EndpointRouteBuilderExtensions {
             request.OrderId,
             request.CustomerId);
 
-        PaymentAttempt? existing = await GetExistingAttemptAsync(
+        PaymentAttempt? existing = await FindExistingAttemptAsync(
             db,
-            request.RunId,
-            request.CustomerId,
-            request.IdempotencyKey,
-            cancellationToken).ConfigureAwait(false);
+            request,
+            cancellationToken)
+            .ConfigureAwait(false);
 
         if (existing is not null) {
-            logger.PaymentAuthorizationCompleted(
+            return CreateAuthorizationResult(
+                logger,
                 existing.PaymentId,
                 existing.OrderId,
-                existing.Authorized);
-
-            return CreateAuthorizationResult(existing.Authorized, existing.Reason);
+                existing.Authorized,
+                existing.Reason);
         }
 
         bool authorized = !request.SimulateFailure;
-        string? reason = authorized
-            ? null
-            : PaymentAuthorizationReasons.PaymentFailed;
+
+        string? reason = authorized ? null : PaymentAuthorizationReasons.PaymentFailed;
 
         PaymentAttempt attempt = CreatePaymentAttempt(request, authorized, reason);
-        db.PaymentAttempts.Add(attempt);
 
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await SavePaymentAttemptAsync(db, attempt, cancellationToken)
+            .ConfigureAwait(false);
 
-        logger.PaymentAuthorizationCompleted(
+        return CreateAuthorizationResult(
+            logger,
             request.PaymentId,
             request.OrderId,
-            authorized);
+            authorized,
+            reason);
 
-        return CreateAuthorizationResult(authorized, reason);
-    }
+        // Logs the authorization outcome and builds its HTTP response.
+        static IResult CreateAuthorizationResult(
+            ILogger endpointLogger,
+            Guid paymentId,
+            Guid orderId,
+            bool isAuthorized,
+            string? authorizationReason) {
+            endpointLogger.PaymentAuthorizationCompleted(
+                paymentId,
+                orderId,
+                isAuthorized);
 
-    private static Task<PaymentAttempt?> GetExistingAttemptAsync(
-        PaymentsDbContext db,
-        Guid runId,
-        string customerId,
-        string idempotencyKey,
-        CancellationToken cancellationToken) {
-        return db.PaymentAttempts
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                paymentAttempt => paymentAttempt.RunId == runId
-                    && paymentAttempt.CustomerId == customerId
-                    && paymentAttempt.IdempotencyKey == idempotencyKey,
-                cancellationToken);
-    }
+            return Results.Ok(new AuthorizePaymentResponse(
+                isAuthorized,
+                authorizationReason));
+        }
 
-    private static PaymentAttempt CreatePaymentAttempt(
-        AuthorizePaymentRequest request,
-        bool authorized,
-        string? reason) {
-        return new PaymentAttempt {
-            RunId = request.RunId,
-            PaymentId = request.PaymentId,
-            OrderId = request.OrderId,
-            CustomerId = request.CustomerId,
-            IdempotencyKey = request.IdempotencyKey,
-            Authorized = authorized,
-            Reason = reason,
-        };
-    }
+        // Finds the prior result for the run/customer/idempotency key tuple.
+        static Task<PaymentAttempt?> FindExistingAttemptAsync(
+            PaymentsDbContext database,
+            AuthorizePaymentRequest authorizationRequest,
+            CancellationToken token) {
+            return database.PaymentAttempts
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    paymentAttempt => paymentAttempt.RunId == authorizationRequest.RunId
+                        && paymentAttempt.CustomerId == authorizationRequest.CustomerId
+                        && paymentAttempt.IdempotencyKey == authorizationRequest.IdempotencyKey,
+                    token);
+        }
 
-    private static IResult CreateAuthorizationResult(
-        bool authorized,
-        string? reason) {
-        return Results.Ok(new AuthorizePaymentResponse(authorized, reason));
+        // Maps the authorization outcome into a persistence record.
+        static PaymentAttempt CreatePaymentAttempt(
+            AuthorizePaymentRequest authorizationRequest,
+            bool isAuthorized,
+            string? authorizationReason) {
+            return new PaymentAttempt {
+                RunId = authorizationRequest.RunId,
+                PaymentId = authorizationRequest.PaymentId,
+                OrderId = authorizationRequest.OrderId,
+                CustomerId = authorizationRequest.CustomerId,
+                IdempotencyKey = authorizationRequest.IdempotencyKey,
+                Authorized = isAuthorized,
+                Reason = authorizationReason,
+            };
+        }
+
+        // Persists the payment attempt so duplicate requests reuse its outcome.
+        static async Task SavePaymentAttemptAsync(
+            PaymentsDbContext database,
+            PaymentAttempt paymentAttempt,
+            CancellationToken token) {
+            database.PaymentAttempts
+                .Add(paymentAttempt);
+            await database
+                .SaveChangesAsync(token)
+                .ConfigureAwait(false);
+        }
     }
 }
